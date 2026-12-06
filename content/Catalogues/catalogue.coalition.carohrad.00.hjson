@@ -70,6 +70,21 @@
 		}
 		{
 			type: resource
+			h_material: arsenic
+			quantity: 500.000
+		}
+		{
+			type: resource
+			h_material: sulfur
+			quantity: 500.000
+		}
+		{
+			type: resource
+			h_material: salmiac
+			quantity: 500.000
+		}
+		{
+			type: resource
 			h_material: twuk
 			quantity: 400.000
 		}

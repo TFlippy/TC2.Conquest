@@ -1275,16 +1275,16 @@ namespace TC2.Conquest
 
 			h_coalition = h_company.GetCoalitionHandle();
 
-			App.WriteValue("OnRefreshEvent_Location_Market", (info.Event, info.EventID, info.EventType,
-				h_location, h_stockpile, h_company, h_faction, h_coalition, 
-				site.region_id, site.flags, site.status), 
-				color: App.Color.Cyan);
+			//App.WriteValue("OnRefreshEvent_Location_Market", (info.Event, info.EventID, info.EventType,
+			//	h_location, h_stockpile, h_company, h_faction, h_coalition, 
+			//	site.region_id, site.flags, site.status), 
+			//	color: App.Color.Cyan);
 
 			ref var stockpile_data = ref h_stockpile.GetData();
 			if (stockpile_data.IsNotNull())
 			{
 #if SERVER
-				//if (site.flags.TrySetFlag(Site.Data.Flags.Market_Initialized))
+				if (site.flags.TrySetFlag(Site.Data.Flags.Market_Initialized))
 				{
 					Depot.InitMarketStockpile_B(ref random, h_stockpile: h_stockpile, h_coalition: h_coalition, stock_initial_ratio: 0.17f, stock_capacity_mult: 1.00f);
 					site.Sync(ent_location);
@@ -1411,7 +1411,7 @@ namespace TC2.Conquest
 			[Region.Local] public static int? selected_stockpile_item_slot_cached;
 			[Region.Local] public static int selected_stockpile_item_amount_cached;
 
-			[Region.Local] public static int selected_tab_index_cached;
+			[Region.Local] public static int selected_tab_index_cached = 1;
 			[Region.Local] public static ICoalition.Handle h_selected_coalition_cached;
 			[Region.Local] public static Vector2 edit_picker_airstrike;
 			[Region.Local] public static Entity edit_ent_picker;
@@ -1462,243 +1462,264 @@ namespace TC2.Conquest
 						Crafting.Context.NewFromCurrentCharacter(ent_producer: this.ent_depot,
 							context: out var context, search_radius: 8.00f);
 
+						const bool show_coalitions = true;
+						const bool show_markets = true;
+						const bool show_warrants = false;
+						const bool show_services = false;
+						const bool show_production = false;
+
 						//using (var group_left = GUI.Group.New(size: new(298 - 48, GUI.RmY), padding: new(6)))
 						using (var scroll_left = GUI.Scrollbox.New(identifier: "scroll.depot.left"u8, size: new(298 - 48, GUI.RmY), padding: new(0)))
 						{
 							scroll_left.group_frame.DrawBackground(GUI.tex_window);
 
-							using (var collapsible = GUI.Collapsible2.New("col.coalition"u8, size: new(GUI.RmX, 32), default_open: false))
+							if (show_coalitions)
 							{
-								GUI.TitleCentered("Coalitions"u8, size: 24, pivot: new(0.00f, 0.50f));
-
-								if (collapsible.Inner())
+								using (var collapsible = GUI.Collapsible2.New("col.coalition"u8, size: new(GUI.RmX, 32), default_open: false))
 								{
-									using (var group_col_inner = GUI.Group.New(size: new(GUI.RmX, 0)))
+									GUI.TitleCentered("Coalitions"u8, size: 24, pivot: new(0.00f, 0.50f));
+
+									if (collapsible.Inner())
 									{
-										var coalitions_span = ICoalition.Database.GetAssetsSpan();
-										for (var i = 0; i < coalitions_span.Length; i++)
+										using (var group_col_inner = GUI.Group.New(size: new(GUI.RmX, 0)))
 										{
-											var d_coalition_tmp = coalitions_span[i];
-											ref var coalition_tmp_data = ref d_coalition_tmp.GetData();
-											if (coalition_tmp_data.IsNotNull())
+											var coalitions_span = ICoalition.Database.GetAssetsSpan();
+											for (var i = 0; i < coalitions_span.Length; i++)
 											{
-												using (var hash = GUI.ID<Depot.Data, ICoalition.Data>.Push(d_coalition_tmp.GetHandle()))
-												using (var group_row = GUI.Group.New(size: new(GUI.RmX, 40), padding: new(6)))
-												//using (GUI.Disabled.Push())
-												using (GUI.Wrap.Push(GUI.RmX))
+												var d_coalition_tmp = coalitions_span[i];
+												ref var coalition_tmp_data = ref d_coalition_tmp.GetData();
+												if (coalition_tmp_data.IsNotNull())
 												{
-													//group_row.DrawBackground(GUI.tex_slot_white, color: coalition_tmp_data.color_gui);
-													group_row.DrawBackground(this.depot.h_coalition == d_coalition_tmp ? GUI.tex_slot_filled_white : GUI.tex_window_popup_embed, color: coalition_tmp_data.color_gui.WithColorMult(0.75f));
-
-													GUI.TitleCentered(coalition_tmp_data.GetShortName(), font: GUI.Font.Superstar, size: 24, pivot: new(0.00f, 0.50f), offset: new(4, 0));
-
-													var is_selected = h_selected_coalition_cached == d_coalition_tmp;
-													if (GUI.Selectable3(id: hash, rect: group_row.GetOuterRect(), selected: is_selected))
-													{
-														h_selected_coalition_cached.Toggle(d_coalition_tmp);
-													}
-												}
-												if (GUI.IsItemHovered())
-												{
-													using (var tooltip = GUI.Tooltip.New(size: new(224, 0)))
+													using (var hash = GUI.ID<Depot.Data, ICoalition.Data>.Push(d_coalition_tmp.GetHandle()))
+													using (var group_row = GUI.Group.New(size: new(GUI.RmX, 40), padding: new(6)))
+													//using (GUI.Disabled.Push())
 													using (GUI.Wrap.Push(GUI.RmX))
 													{
-														GUI.TextShaded(coalition_tmp_data.GetDescription());
+														//group_row.DrawBackground(GUI.tex_slot_white, color: coalition_tmp_data.color_gui);
+														group_row.DrawBackground(this.depot.h_coalition == d_coalition_tmp ? GUI.tex_slot_filled_white : GUI.tex_window_popup_embed, color: coalition_tmp_data.color_gui.WithColorMult(0.75f));
+
+														GUI.TitleCentered(coalition_tmp_data.GetShortName(), font: GUI.Font.Superstar, size: 24, pivot: new(0.00f, 0.50f), offset: new(4, 0));
+
+														var is_selected = h_selected_coalition_cached == d_coalition_tmp;
+														if (GUI.Selectable3(id: hash, rect: group_row.GetOuterRect(), selected: is_selected))
+														{
+															h_selected_coalition_cached.Toggle(d_coalition_tmp);
+														}
 													}
-												}
-												GUI.FocusableAsset(d_coalition_tmp);
-
-												//GUI.DrawHoverTooltip()
-											}
-										}
-
-										//if (coalition_data.IsNotNull())
-										//{
-										//	GUI.NewLine(4);
-										//	GUI.Title(coalition_data.GetName(), size: 20);
-										//	GUI.FocusableAsset(h_coalition);
-										//	GUI.NewLine(4);
-										//	GUI.TextShaded(coalition_data.GetDescription(), color: GUI.font_color_desc);
-										//	GUI.NewLine(4);
-
-										//	GUI.SeparatorThick();
-
-										//	GUI.NewLine(4);
-
-										//	GUI.Title("- TODO -"u8, size: 20);
-										//}
-									}
-								}
-							}
-
-							using (var collapsible = GUI.Collapsible2.New("col.markets"u8, size: new(GUI.RmX, 32), default_open: false))
-							{
-								GUI.TitleCentered("Markets"u8, size: 24, pivot: new(0.00f, 0.50f));
-
-								if (collapsible.Inner())
-								{
-									using (var group_col_inner = GUI.Group.New(size: new(GUI.RmX, 0)))
-									{
-										var span_stockpiles = IStockpile.Database.GetAssetsSpan();
-										foreach (var d_stockpile in span_stockpiles)
-										{
-											if (d_stockpile.data.flags.HasAny(IStockpile.Flags.Market) && d_stockpile.data.h_location)
-											{
-												using (var hash = GUI.ID<Depot.Data, IStockpile.Data>.Push(d_stockpile.GetHandle()))
-												using (var group_row = GUI.Group.New(size: new(GUI.RmX, 40), padding: new(6)))
-												//using (GUI.Disabled.Push())
-												using (GUI.Wrap.Push(GUI.RmX))
-												{
-													//group_row.DrawBackground(GUI.tex_slot_white, color: coalition_tmp_data.color_gui);
-													//group_row.DrawBackground(GUI.tex_window_popup_embed, color: GUI.col_default);
-
-													ref var company_data = ref d_stockpile.data.h_company.GetData();
-													var is_selected = h_selected_stockpile_cached == d_stockpile || h_stockpile == d_stockpile;
-
-													group_row.DrawBackground(GUI.tex_window_popup_embed, color: company_data.IsNotNull() ? company_data.color_brand.WithColorMult(0.75f) : Color32BGRA.Neutral);
-
-													GUI.TitleCentered(d_stockpile.GetShortName(), font: GUI.Font.Superstar, size: 24, pivot: new(0.00f, 0.50f), offset: new(4, 0));
-
-													if (GUI.Selectable3(id: hash, rect: group_row.GetOuterRect(), selected: is_selected))
+													if (GUI.IsItemHovered())
 													{
-														//h_selected_stockpile_cached.Toggle(d_stockpile);
-														h_selected_stockpile_cached = d_stockpile;
+														using (var tooltip = GUI.Tooltip.New(size: new(224, 0)))
+														using (GUI.Wrap.Push(GUI.RmX))
+														{
+															GUI.TextShaded(coalition_tmp_data.GetDescription());
+														}
 													}
+													GUI.FocusableAsset(d_coalition_tmp);
+
+													//GUI.DrawHoverTooltip()
 												}
-												if (GUI.IsItemHovered())
-												{
-													//using (var tooltip = GUI.Tooltip.New(size: new(224, 0)))
-													//using (GUI.Wrap.Push(GUI.RmX))
-													//{
-													//	//GUI.TextShaded(entrance_data.GetDescription());
-													//}
-												}
-												//GUI.FocusableAsset(d_stockpile);
-												GUI.FocusableAsset(d_stockpile.data.h_location);
 											}
+
+											//if (coalition_data.IsNotNull())
+											//{
+											//	GUI.NewLine(4);
+											//	GUI.Title(coalition_data.GetName(), size: 20);
+											//	GUI.FocusableAsset(h_coalition);
+											//	GUI.NewLine(4);
+											//	GUI.TextShaded(coalition_data.GetDescription(), color: GUI.font_color_desc);
+											//	GUI.NewLine(4);
+
+											//	GUI.SeparatorThick();
+
+											//	GUI.NewLine(4);
+
+											//	GUI.Title("- TODO -"u8, size: 20);
+											//}
 										}
-
-
-										//var span_entrances = IEntrance.Database.GetAssetsSpan();
-										//foreach (var d_entrance in span_entrances)
-										//{
-										//	ref var entrance_data = ref d_entrance.GetData();
-										//	if (entrance_data.h_location_parent == h_location_depot)
-										//	{
-										//		using (var hash = GUI.ID<Depot.Data, IEntrance.Data>.Push(d_entrance.GetHandle()))
-										//		using (var group_row = GUI.Group.New(size: new(GUI.RmX, 40), padding: new(6)))
-										//		//using (GUI.Disabled.Push())
-										//		using (GUI.Wrap.Push(GUI.RmX))
-										//		{
-										//			//group_row.DrawBackground(GUI.tex_slot_white, color: coalition_tmp_data.color_gui);
-										//			group_row.DrawBackground(GUI.tex_window_popup_embed, color: GUI.col_default);
-
-										//			GUI.TitleCentered(entrance_data.GetShortName(), font: GUI.Font.Superstar, size: 24, pivot: new(0.00f, 0.50f), offset: new(4, 0));
-
-										//			var is_selected = h_selected_entrance_cached == d_entrance;
-										//			if (GUI.Selectable3(id: hash, rect: group_row.GetInnerRect(), selected: is_selected))
-										//			{
-										//				h_selected_entrance_cached.Toggle(d_entrance);
-										//			}
-										//		}
-										//		if (GUI.IsItemHovered())
-										//		{
-										//			//using (var tooltip = GUI.Tooltip.New(size: new(224, 0)))
-										//			//using (GUI.Wrap.Push(GUI.RmX))
-										//			//{
-										//			//	//GUI.TextShaded(entrance_data.GetDescription());
-										//			//}
-										//		}
-										//		GUI.FocusableAsset(d_entrance);
-										//	}
-										//}
-
-										//foreach (ref var row in region_common.IterateQuery<Entrance.GetEntrancesQuery>())
-										//{
-										//	//var index = row.Index;
-										//	//var count = row.Count;
-
-										//	row.Run((ISystem.Info info, ref Region.Data region,
-										//	Entity ent_entrance, Entity ent_transform,
-										//	[Source.Owned] in Entrance.Data entrance,
-										//	[Source.Shared] in Transform.Data transform,
-										//	[Source.Shared, Optional] in Spawn.Data spawn,
-										//	[Source.Shared, Optional] in Faction.Data faction) =>
-										//	{
-										//		var h_entrance = ent_entrance.GetAssetHandle<IEntrance.Handle>();
-										//		ref var entrance_data = ref h_entrance.GetData();
-										//		if (entrance_data.IsNotNull())
-										//		{
-										//			using (var hash = GUI.ID<Depot.Data, IEntrance.Data>.Push(h_entrance))
-										//			using (var group_row = GUI.Group.New(size: new(GUI.RmX, 40), padding: new(6)))
-										//			//using (GUI.Disabled.Push())
-										//			using (GUI.Wrap.Push(GUI.RmX))
-										//			{
-										//				//group_row.DrawBackground(GUI.tex_slot_white, color: coalition_tmp_data.color_gui);
-										//				group_row.DrawBackground(GUI.tex_window_popup_embed, color: GUI.col_default);
-
-										//				GUI.TitleCentered(entrance_data.GetShortName(), font: GUI.Font.Superstar, size: 24, pivot: new(0.00f, 0.50f), offset: new(4, 0));
-
-										//				var is_selected = h_selected_entrance_cached == h_entrance;
-										//				if (GUI.Selectable3(id: hash, rect: group_row.GetInnerRect(), selected: is_selected))
-										//				{
-										//					h_selected_entrance_cached.Toggle(h_entrance);
-										//				}
-										//			}
-										//			if (GUI.IsItemHovered())
-										//			{
-										//				using (var tooltip = GUI.Tooltip.New(size: new(224, 0)))
-										//				using (GUI.Wrap.Push(GUI.RmX))
-										//				{
-										//					GUI.TextShaded(entrance_data.GetDescription());
-										//				}
-										//			}
-										//			GUI.FocusableAsset(h_entrance);
-										//		}
-										//	});
-										//}
-										//GUI.Title("- TODO -"u8, size: 20);
-
-										//region_common.AsRegion().GetEntsWithComponent()
 									}
 								}
 							}
 
-							using (var collapsible = GUI.Collapsible2.New("col.warrants"u8, size: new(GUI.RmX, 32), default_open: false))
+							if (show_markets)
 							{
-								GUI.TitleCentered("Warrants"u8, size: 24, pivot: new(0.00f, 0.50f));
-
-								if (collapsible.Inner())
+								using (var collapsible = GUI.Collapsible2.New("col.markets"u8, size: new(GUI.RmX, 32), default_open: false))
 								{
-									using (var group_col_inner = GUI.Group.New(size: new(GUI.RmX, 0)))
+									GUI.TitleCentered("Markets"u8, size: 24, pivot: new(0.00f, 0.50f));
+
+									if (collapsible.Inner())
 									{
-										GUI.Title("- TODO -"u8, size: 20);
+										using (var group_col_inner = GUI.Group.New(size: new(GUI.RmX, 0)))
+										{
+											var span_stockpiles = IStockpile.Database.GetAssetsSpan();
+											foreach (var d_stockpile in span_stockpiles)
+											{
+												if (d_stockpile.data.flags.HasAny(IStockpile.Flags.Market) && d_stockpile.data.h_location)
+												{
+													using (var hash = GUI.ID<Depot.Data, IStockpile.Data>.Push(d_stockpile.GetHandle()))
+													using (var group_row = GUI.Group.New(size: new(GUI.RmX, 40), padding: new(6)))
+													//using (GUI.Disabled.Push())
+													using (GUI.Wrap.Push(GUI.RmX))
+													{
+														//group_row.DrawBackground(GUI.tex_slot_white, color: coalition_tmp_data.color_gui);
+														//group_row.DrawBackground(GUI.tex_window_popup_embed, color: GUI.col_default);
+
+														ref var company_data = ref d_stockpile.data.h_company.GetData();
+														var is_selected = h_selected_stockpile_cached == d_stockpile || h_stockpile == d_stockpile;
+
+														group_row.DrawBackground(GUI.tex_window_popup_embed, color: company_data.IsNotNull() ? company_data.color_brand.WithColorMult(0.75f) : Color32BGRA.Neutral);
+
+														GUI.TitleCentered(d_stockpile.GetShortName(), font: GUI.Font.Superstar, size: 24, pivot: new(0.00f, 0.50f), offset: new(4, 0));
+
+														if (GUI.Selectable3(id: hash, rect: group_row.GetOuterRect(), selected: is_selected))
+														{
+															//h_selected_stockpile_cached.Toggle(d_stockpile);
+															h_selected_stockpile_cached = d_stockpile;
+														}
+													}
+													if (GUI.IsItemHovered())
+													{
+														//using (var tooltip = GUI.Tooltip.New(size: new(224, 0)))
+														//using (GUI.Wrap.Push(GUI.RmX))
+														//{
+														//	//GUI.TextShaded(entrance_data.GetDescription());
+														//}
+													}
+													//GUI.FocusableAsset(d_stockpile);
+													GUI.FocusableAsset(d_stockpile.data.h_location);
+												}
+											}
+
+
+											//var span_entrances = IEntrance.Database.GetAssetsSpan();
+											//foreach (var d_entrance in span_entrances)
+											//{
+											//	ref var entrance_data = ref d_entrance.GetData();
+											//	if (entrance_data.h_location_parent == h_location_depot)
+											//	{
+											//		using (var hash = GUI.ID<Depot.Data, IEntrance.Data>.Push(d_entrance.GetHandle()))
+											//		using (var group_row = GUI.Group.New(size: new(GUI.RmX, 40), padding: new(6)))
+											//		//using (GUI.Disabled.Push())
+											//		using (GUI.Wrap.Push(GUI.RmX))
+											//		{
+											//			//group_row.DrawBackground(GUI.tex_slot_white, color: coalition_tmp_data.color_gui);
+											//			group_row.DrawBackground(GUI.tex_window_popup_embed, color: GUI.col_default);
+
+											//			GUI.TitleCentered(entrance_data.GetShortName(), font: GUI.Font.Superstar, size: 24, pivot: new(0.00f, 0.50f), offset: new(4, 0));
+
+											//			var is_selected = h_selected_entrance_cached == d_entrance;
+											//			if (GUI.Selectable3(id: hash, rect: group_row.GetInnerRect(), selected: is_selected))
+											//			{
+											//				h_selected_entrance_cached.Toggle(d_entrance);
+											//			}
+											//		}
+											//		if (GUI.IsItemHovered())
+											//		{
+											//			//using (var tooltip = GUI.Tooltip.New(size: new(224, 0)))
+											//			//using (GUI.Wrap.Push(GUI.RmX))
+											//			//{
+											//			//	//GUI.TextShaded(entrance_data.GetDescription());
+											//			//}
+											//		}
+											//		GUI.FocusableAsset(d_entrance);
+											//	}
+											//}
+
+											//foreach (ref var row in region_common.IterateQuery<Entrance.GetEntrancesQuery>())
+											//{
+											//	//var index = row.Index;
+											//	//var count = row.Count;
+
+											//	row.Run((ISystem.Info info, ref Region.Data region,
+											//	Entity ent_entrance, Entity ent_transform,
+											//	[Source.Owned] in Entrance.Data entrance,
+											//	[Source.Shared] in Transform.Data transform,
+											//	[Source.Shared, Optional] in Spawn.Data spawn,
+											//	[Source.Shared, Optional] in Faction.Data faction) =>
+											//	{
+											//		var h_entrance = ent_entrance.GetAssetHandle<IEntrance.Handle>();
+											//		ref var entrance_data = ref h_entrance.GetData();
+											//		if (entrance_data.IsNotNull())
+											//		{
+											//			using (var hash = GUI.ID<Depot.Data, IEntrance.Data>.Push(h_entrance))
+											//			using (var group_row = GUI.Group.New(size: new(GUI.RmX, 40), padding: new(6)))
+											//			//using (GUI.Disabled.Push())
+											//			using (GUI.Wrap.Push(GUI.RmX))
+											//			{
+											//				//group_row.DrawBackground(GUI.tex_slot_white, color: coalition_tmp_data.color_gui);
+											//				group_row.DrawBackground(GUI.tex_window_popup_embed, color: GUI.col_default);
+
+											//				GUI.TitleCentered(entrance_data.GetShortName(), font: GUI.Font.Superstar, size: 24, pivot: new(0.00f, 0.50f), offset: new(4, 0));
+
+											//				var is_selected = h_selected_entrance_cached == h_entrance;
+											//				if (GUI.Selectable3(id: hash, rect: group_row.GetInnerRect(), selected: is_selected))
+											//				{
+											//					h_selected_entrance_cached.Toggle(h_entrance);
+											//				}
+											//			}
+											//			if (GUI.IsItemHovered())
+											//			{
+											//				using (var tooltip = GUI.Tooltip.New(size: new(224, 0)))
+											//				using (GUI.Wrap.Push(GUI.RmX))
+											//				{
+											//					GUI.TextShaded(entrance_data.GetDescription());
+											//				}
+											//			}
+											//			GUI.FocusableAsset(h_entrance);
+											//		}
+											//	});
+											//}
+											//GUI.Title("- TODO -"u8, size: 20);
+
+											//region_common.AsRegion().GetEntsWithComponent()
+										}
 									}
 								}
 							}
 
-							using (var collapsible = GUI.Collapsible2.New("col.services"u8, size: new(GUI.RmX, 32), default_open: false))
+							if (show_warrants)
 							{
-								GUI.TitleCentered("Services"u8, size: 24, pivot: new(0.00f, 0.50f));
-
-								if (collapsible.Inner())
+								using (var collapsible = GUI.Collapsible2.New("col.warrants"u8, size: new(GUI.RmX, 32), default_open: false))
 								{
-									using (var group_col_inner = GUI.Group.New(size: new(GUI.RmX, 0)))
+									GUI.TitleCentered("Warrants"u8, size: 24, pivot: new(0.00f, 0.50f));
+
+									if (collapsible.Inner())
 									{
-										GUI.Title("- TODO -"u8, size: 20);
+										using (var group_col_inner = GUI.Group.New(size: new(GUI.RmX, 0)))
+										{
+											GUI.Title("- TODO -"u8, size: 20);
+										}
 									}
 								}
 							}
 
-							using (var collapsible = GUI.Collapsible2.New("col.production"u8, size: new(GUI.RmX, 32), default_open: false))
+							if (show_services)
 							{
-								GUI.TitleCentered("Production"u8, size: 24, pivot: new(0.00f, 0.50f));
-
-								if (collapsible.Inner())
+								using (var collapsible = GUI.Collapsible2.New("col.services"u8, size: new(GUI.RmX, 32), default_open: false))
 								{
-									using (var group_col_inner = GUI.Group.New(size: new(GUI.RmX, 0)))
+									GUI.TitleCentered("Services"u8, size: 24, pivot: new(0.00f, 0.50f));
+
+									if (collapsible.Inner())
 									{
-										GUI.Title("- TODO -"u8, size: 20);
+										using (var group_col_inner = GUI.Group.New(size: new(GUI.RmX, 0)))
+										{
+											GUI.Title("- TODO -"u8, size: 20);
+										}
+									}
+								}
+							}
+
+							if (show_production)
+							{
+								using (var collapsible = GUI.Collapsible2.New("col.production"u8, size: new(GUI.RmX, 32), default_open: false))
+								{
+									GUI.TitleCentered("Production"u8, size: 24, pivot: new(0.00f, 0.50f));
+
+									if (collapsible.Inner())
+									{
+										using (var group_col_inner = GUI.Group.New(size: new(GUI.RmX, 0)))
+										{
+											GUI.Title("- TODO -"u8, size: 20);
+										}
 									}
 								}
 							}
@@ -1869,7 +1890,6 @@ namespace TC2.Conquest
 								}
 								break;
 							}
-
 							//GUI.TextShaded($"{total_inventories} inventories in {ts_elapsed:0.000} ms");
 						}
 					}

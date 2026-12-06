@@ -141,14 +141,14 @@ entrance.linkable:
 	radius: 80.000
 }
 
-laboratory:
-{
-	blueprints_capacity: 4
-	filter_tags:
-	{
-		include: weapon, gun, assembling, metalworking, engineering
-	}
-}
+// laboratory:
+// {
+// 	blueprints_capacity: 4
+// 	filter_tags:
+// 	{
+// 		include: weapon, gun, assembling, metalworking, engineering
+// 	}
+// }
 
 shop:
 {
@@ -240,12 +240,12 @@ shipment:
 			quantity: 4.000
 			flags: none
 		}
-		{
-			type: prefab
-			prefab: phone.00
-			quantity: 4.000
-			flags: none
-		}
+		// {
+		// 	type: prefab
+		// 	prefab: phone.00
+		// 	quantity: 4.000
+		// 	flags: none
+		// }
 	]
 
 	type: supplies
