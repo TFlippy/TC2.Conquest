@@ -988,6 +988,32 @@ namespace TC2.Conquest
 					DrawDebugWindow(ref rect);
 				}
 				#endregion
+
+				if (has_region)
+				{
+					//var rect_window_corner = rect.GetFittedRect2(size: new(160, 40), pivot: new(1, 0)).Translate(-4, 4);
+
+					using (var window = GUI.Window.Standalone(identifier: "worldmap.topright"u8,
+					position: rect.GetPosition(pivot: new(1.00f, 0.00f), offset: new(-6, 6)), // rect_window_corner.GetPosition(), //rect.GetPosition(pivot: new(0.00f, 1.00f), offset: new(8.00f, -8.00f)),
+					size: new(160, 40),
+					pivot: new(1.00f, 0.00f),
+					padding: default,
+					force_position: true,
+					flags: GUI.Window.Flags.No_Click_Focus | GUI.Window.Flags.No_Appear_Focus | GUI.Window.Flags.Child))
+					{
+						if (window.show)
+						{
+							//using (var group_corner = GUI.Group.NewRect(rect_window_corner))
+							using (var group = GUI.Group.New(GUI.Rm))
+							{
+								if (GUI.DrawButton("Unload Region"u8, size: GUI.Rm, color: GUI.col_button_error, error: !Client.IsRegionReady(), font_size: 20))
+								{
+									Client.RequestSetActiveRegion(0, delay_seconds: 0.10f);
+								}
+							}
+						}
+					}
+				}
 			}
 		}
 
