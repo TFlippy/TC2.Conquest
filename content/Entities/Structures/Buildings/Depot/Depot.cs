@@ -1369,7 +1369,7 @@ namespace TC2.Conquest
 				if (location_data.IsNotNull())
 				{
 					var sync = false;
-
+					var stats = location_data.statistics; // not as by-ref since it's being accessed here frequently
 					//App.WriteValue(d_stockpile);
 
 					var span_items = stockpile_data.items.AsSpan();
@@ -1378,7 +1378,21 @@ namespace TC2.Conquest
 						ref var item = ref span_items[i];
 						if (item.IsValid())
 						{
-
+							if (item.type == Shipment.Item.Type.Resource)
+							{
+								// TODO: have commodity info cached statically in IMaterial for faster lookup
+								ref var material_data = ref item.h_material.GetData();
+								if (material_data.IsNotNull())
+								{
+									ref var commodity = ref material_data.commodity.GetRefOrNull();
+									if (commodity.IsNotNull())
+									{
+										var quantity = item.quantity;
+										var capacity = item.max;
+										var baseline = capacity * stats.market_baseline_mult;
+									}
+								}
+							}
 						}
 					}
 

@@ -78,10 +78,10 @@ interactable:
 	priority: 0.700
 }
 
-health:
-{
-	max: 150000.000
-}
+// health:
+// {
+// 	max: 150000.000
+// }
 
 faction.colorable:
 {
