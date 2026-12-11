@@ -1,5 +1,6 @@
 ﻿using TC2.Base;
 using TC2.Base.Components;
+using System.Numerics.Tensors;
 
 namespace TC2.Conquest
 {
@@ -521,6 +522,33 @@ namespace TC2.Conquest
 			var ret = Maths.Lerp(unit_market_price, unit_market_price * depot.low_price_multiplier, t_pow);
 			return ret;
 		}
+
+		public static (long total_cost, long total_cost_max) GetTotalStockpileCost(IStockpile.Handle h_stockpile)
+		{
+			var total_cost = 0.00;
+			var total_cost_max = 0.00;
+
+			ref var stockpile_data = ref h_stockpile.GetData();
+			if (stockpile_data.IsNotNull())
+			{
+				var span_items = stockpile_data.items.AsSpan();
+				for (var i = 0; i < span_items.Length; i++)
+				{
+					ref var item = ref span_items[i];
+					if (!item.header) continue;
+
+					if (item.flags.HasAny(Shipment.Item.Flags.Trade))
+					{
+						var unit_price = item.GetUnitMarketPrice();
+						total_cost += item.quantity * unit_price;
+						total_cost_max += item.max * unit_price;
+					}
+				}
+			}
+
+			return ((long)total_cost, (long)total_cost_max);
+		}
+
 
 		[WIP]
 		public struct StockAvailability
@@ -1354,54 +1382,184 @@ namespace TC2.Conquest
 
 		}
 
+
+		[Shitcode, WIP, Ugly]
 		[ISystem.PostUpdate.C(ISystem.Mode.Single, ISystem.Scope.Global, interval: 1.00f)]
-		public static void OnUpdateSite(ISystem.Info.Common info, ref Region.Data.Common region_common, ref XorRandom random, Entity ent_site,
-		[Source.Owned] ref Site.Data site, [Source.Owned] ref Stockpile.Data stockpile, [Source.Owned] ref Location.Data location,
-		[Source.Owned] in Transform.Data transform,
+		public static void OnUpdateEconomy(ISystem.Info.Global info, ref Region.Data.Global region_global, ref XorRandom random, Entity ent_economy,
+		[Source.Owned] ref Stockpile.Data stockpile, [Source.Owned] ref Location.Data location,
+		[Source.Owned] ref Economy.Data economy, [Source.Owned] in Transform.Data transform,
 		[Source.Owned, Optional] in Faction.Data faction, [Source.Owned, Optional] in Company.Data company)
 		{
 			//App.WriteValue((ent_site.GetName(), location.h_location));
 #if SERVER
-			ref var stockpile_data = ref stockpile.h_stockpile.GetData(out var d_stockpile);
-			if (stockpile_data.IsNotNull())
+
+			const bool use_resupply_progress = true;
+
+			ref var location_data = ref location.h_location.GetData();
+			if (location_data.IsNull()) return;
+
+			if (use_resupply_progress)
 			{
-				ref var location_data = ref location.h_location.GetData();
-				if (location_data.IsNotNull())
+				// TODO: temporary, just for testing
+				economy.resupply_progress += random.NextFloat01(Maths.Avg(location_data.statistics.economy, location_data.statistics.industrialization) * location_data.statistics.colonization) * 0.01f;
+				if (economy.resupply_progress < 1.00f)
 				{
-					var sync = false;
-					var stats = location_data.statistics; // not as by-ref since it's being accessed here frequently
-					//App.WriteValue(d_stockpile);
-
-					var span_items = stockpile_data.items.AsSpan();
-					for (var i = 0; i < span_items.Length; i++)
-					{
-						ref var item = ref span_items[i];
-						if (item.IsValid())
-						{
-							if (item.type == Shipment.Item.Type.Resource)
-							{
-								// TODO: have commodity info cached statically in IMaterial for faster lookup
-								ref var material_data = ref item.h_material.GetData();
-								if (material_data.IsNotNull())
-								{
-									ref var commodity = ref material_data.commodity.GetRefOrNull();
-									if (commodity.IsNotNull())
-									{
-										var quantity = item.quantity;
-										var capacity = item.max;
-										var baseline = capacity * stats.market_baseline_mult;
-									}
-								}
-							}
-						}
-					}
-
-					if (sync)
-					{
-						d_stockpile.Sync(register: false);
-					}
+					economy.Sync(ent_economy);
+					return;
 				}
 			}
+
+			ref var stockpile_data = ref stockpile.h_stockpile.GetData(out var d_stockpile);
+			if (stockpile_data.IsNull()) return;
+
+			var stats = location_data.statistics; // not as by-ref since it's being accessed here frequently
+
+			economy.resupply_progress = 0.00f;
+			(economy.total_market_worth, economy.total_market_worth_max) = Depot.GetTotalStockpileCost(stockpile.h_stockpile);
+
+			var is_stockpile_dirty = false;
+			//App.WriteValue(d_stockpile);
+
+			// var span_items = stockpile_data.items.AsSpan();
+			// for (var i = 0; i < span_items.Length; i++)
+			// {
+			// 	ref var item = ref span_items[i];
+			// 	if (item.IsValid())
+			// 	{
+			// 		if (item.type == Shipment.Item.Type.Resource)
+			// 		{
+			// 			// TODO: have commodity info cached statically in IMaterial for faster lookup
+			// 			ref var material_data = ref item.h_material.GetData();
+			// 			if (material_data.IsNotNull())
+			// 			{
+			// 				ref var commodity = ref material_data.commodity.GetRefOrNull();
+			// 				if (commodity.IsNotNull())
+			// 				{
+			// 					var quantity = item.quantity;
+			// 					var capacity = item.max;
+			// 					var baseline = capacity * stats.market_baseline_mult;
+			// 				}
+			// 			}
+			// 		}
+			// 	}
+			// }
+
+			const float update_seconds = 1.00f;
+			const float refill_seconds = 2.00f;
+
+			static float SaturateScore(float score) => score / (1.00f + score);
+
+			var baseline_fill = stats.market_baseline_mult > 0.00f
+				? stats.market_baseline_mult
+				: 0.15f;
+
+			baseline_fill = Maths.Clamp(baseline_fill, 0.00f, 0.90f);
+
+			var amount_baseline_mult = 1.00f;
+			//var amount_capacity_mult = 1.00f;
+
+			//amount_capacity_mult *= Maths.Avg(stats.economy, stats.exploitability);
+			//amount_capacity_mult.LerpFMARef(1.00f, stats.economy * stats.industrialization * stats.colonization * stats.urbanization);
+			//amount_capacity_mult.LerpFMARef(1.00f, stats.wealth * stats.urbanization * stats.economy);
+
+			amount_baseline_mult *= Maths.Avg(Maths.Max(stats.colonization, stats.industrialization), Maths.Max(Maths.Avg(stats.profitability, stats.wealth), stats.economy));
+			amount_baseline_mult.LerpFMARef(1.00f, Maths.Avg(stats.industrialization, stats.urbanization) * stats.economy);
+
+			var items = stockpile_data.items.AsSpan();
+			for (var i = 0; i < items.Length; i++)
+			{
+				ref var item = ref items[i];
+
+				if (!item.header) continue;
+				if (item.flags.HasNone(Shipment.Item.Flags.Trade)) continue;
+				if (item.type != Shipment.Item.Type.Resource) continue;
+				if (item.max <= 0.00f) continue;
+
+				if (!random.NextBool(stats.economy)) continue;
+
+				ref var material = ref item.h_material.GetData();
+				if (material.IsNull()) continue;
+
+				ref var commodity = ref material.commodity.GetRefOrNull();
+				if (commodity.IsNull()) continue;
+
+				var availability_modifier = Maths.Avg(commodity.availability, amount_baseline_mult); // TensorPrimitives.Norm([commodity.availability, commodity.market_supply_min * stats.industrialization * stats.colonization, stats.economy * amount_baseline_mult]);
+				// availability_modifier.AvgRef(commodity.categories.GetRatio(location_data.goods_trading));
+				
+				//availability_modifier = TensorPrimitives.Norm([availability_modifier, stats.economy, commodity.market_supply_initial_ratio, amount_baseline_mult]);
+
+				// var production_raw = 1.00f; //availability_modifier;
+				// // if (commodity.categories_produce.IsNotEmpty()) production_raw *= Maths.LerpFMA(0.35f, 0.90f, stats.colonization * commodity.categories_produce.GetCount(location_data.categories));
+				// // if (commodity.industries_produce.IsNotEmpty()) production_raw *= Maths.LerpFMA(0.44f, 1.00f, stats.colonization * stats.industrialization * stats.economy * commodity.industries_produce.GetCount(location_data.industry));
+				// // if (commodity.buildings_produce.IsNotEmpty()) production_raw *= Maths.LerpFMA(0.30f, 1.20f, stats.colonization * stats.industrialization * stats.economy * commodity.buildings_produce.GetRatio(location_data.buildings));
+
+				// var consumption_raw = 1.00f; //stats.industrialization * stats.colonization;
+				// // if (commodity.buildings_consume.IsNotEmpty()) consumption_raw *= Maths.LerpFMA(0.30f, 1.20f, stats.colonization * stats.urbanization * stats.economy * location_data.buildings.GetCount(commodity.buildings_consume));
+				// // if (commodity.categories_consume.IsNotEmpty()) consumption_raw *= Maths.LerpFMA(0.35f, 0.90f, stats.colonization * commodity.categories_consume.GetCount(location_data.categories));
+				// // if (commodity.industries_consume.IsNotEmpty()) consumption_raw *= Maths.LerpFMA(0.44f, 1.50f, stats.colonization * stats.industrialization * stats.economy * commodity.industries_consume.GetCount(location_data.industry));
+				// // consumption_raw += commodity.categories.GetCount(IMap.Goods.Military | IMap.Goods.Munitions | IMap.Goods.Weapons, stats.military); // consumption_raw *= stats.military;
+
+				// var supply = 0.00f;
+				// supply += production_raw;
+				// //supply *= Maths.SumRatio(stats.wealth, stats.exploitability);
+
+				// var demand = 0.00f;
+				// demand += consumption_raw;
+
+				// var minimum_fill = (commodity.market_supply_min > 0.00f
+				// 	? commodity.market_supply_min
+				// 	: 0.10f) * amount_baseline_mult;
+
+				// minimum_fill = Maths.Clamp(minimum_fill, 0.00f, 0.90f);
+
+				//var target_fill = ((baseline_fill * 0.50f) + (0.70f * supply) - (0.20f * demand)) * amount_capacity_mult;
+				// var target_fill = Maths.SumRatio(supply, demand); 
+				var target_fill = availability_modifier; // SaturateScore(supply + (demand * stats.economy)); // Maths.SumRatio(supply, demand); 
+														 // ((baseline_fill * 0.00f) + (0.00f * supply) - (1.00f * demand)); // * amount_capacity_mult;
+														 //var target_fill = (Maths.Avg(baseline_fill, (0.60f * supply))) - (0.30f * demand);
+														 //target_fill = Maths.Clamp(target_fill, minimum_fill, 0.90f);
+														 //target_fill = Maths.Clamp(target_fill, 0.10f, 0.90f);
+
+				//target_fill *= random.NextFloatExtra(0.90f, 0.20f);
+				//target_fill = Maths.Clamp(target_fill, random.NextFloat01(0.20f), 0.20f + random.NextFloat01(0.80f));
+				//target_fill = Maths.Clamp(target_fill * random.NextFloatExtra(0.95f, 0.10f), 0.01f, 0.95f);
+				// target_fill = Maths.Clamp(target_fill, commodity.market_supply_min, 0.95f);
+
+
+				target_fill *= random.NextFloatExtra(0.90f, 0.20f);
+				var target_quantity = item.max * target_fill;
+
+				var refill_rate = commodity.market_refill_rate_mult.ElseIfZero(0.10f);
+
+				//var response = Maths.Clamp(
+				//	update_seconds * refill_rate / refill_seconds,
+				//	0.00f,
+				//	1.00f);
+
+				var old_quantity = item.quantity;
+				var delta_target = (target_quantity - old_quantity);
+				var new_quantity = old_quantity + (delta_target * random.NextFloatExtra(refill_rate, 0.50f).Clamp01());
+				//var new_quantity = old_quantity + (delta_target);
+				//new_quantity = Maths.Clamp(new_quantity, 0.00f, item.max); //.Snap(1);
+				new_quantity = Maths.Clamp(new_quantity, 0.00f, item.max).Snap(1);
+				// new_quantity = target_quantity;
+				//new_quantity = demand;
+				//new_quantity = item.max * 0.75f;
+				//new_quantity = target_quantity; // target_quantity; // demand; // item.max * demand;
+
+				if (new_quantity != old_quantity)
+				{
+					item.quantity = new_quantity;
+					is_stockpile_dirty = true;
+				}
+			}
+
+			if (is_stockpile_dirty)
+			{
+				d_stockpile.Sync(register: false);
+			}
+
+			economy.Sync(ent_economy);
 #endif
 		}
 
@@ -1825,31 +1983,31 @@ namespace TC2.Conquest
 
 									GUI.TextShaded($"{total_cost:N0}/{total_cost_max:N0} Đk");
 
-									static (double total_cost, double total_cost_max) GetTotalStockpileCost(IStockpile.Handle h_stockpile)
-									{
-										var total_cost = 0.00;
-										var total_cost_max = 0.00;
+									//static (double total_cost, double total_cost_max) GetTotalStockpileCost(IStockpile.Handle h_stockpile)
+									//{
+									//	var total_cost = 0.00;
+									//	var total_cost_max = 0.00;
 
-										ref var stockpile_data = ref h_stockpile.GetData();
-										if (stockpile_data.IsNotNull())
-										{
-											var span_items = stockpile_data.items.AsSpan();
-											for (var i = 0; i < span_items.Length; i++)
-											{
-												ref var item = ref span_items[i];
-												if (!item.header) continue;
+									//	ref var stockpile_data = ref h_stockpile.GetData();
+									//	if (stockpile_data.IsNotNull())
+									//	{
+									//		var span_items = stockpile_data.items.AsSpan();
+									//		for (var i = 0; i < span_items.Length; i++)
+									//		{
+									//			ref var item = ref span_items[i];
+									//			if (!item.header) continue;
 
-												if (item.flags.HasAny(Shipment.Item.Flags.Trade))
-												{
-													var unit_price = item.GetUnitMarketPrice();
-													total_cost += item.quantity * unit_price;
-													total_cost_max += item.max * unit_price;
-												}
-											}
-										}
+									//			if (item.flags.HasAny(Shipment.Item.Flags.Trade))
+									//			{
+									//				var unit_price = item.GetUnitMarketPrice();
+									//				total_cost += item.quantity * unit_price;
+									//				total_cost_max += item.max * unit_price;
+									//			}
+									//		}
+									//	}
 
-										return (total_cost, total_cost_max);
-									}
+									//	return (total_cost, total_cost_max);
+									//}
 
 									using (var group = GUI.Group.New(size: GUI.Rm))
 									{
@@ -1935,7 +2093,7 @@ namespace TC2.Conquest
 						var pos_worldmap_player = h_location_player.GetPosition();
 						var pos_worldmap_market = h_location.GetPosition();
 
-		
+
 						//ref var 
 
 						//new IStockpile.SlotID(0, Stockpile.SlotType.Item)
@@ -1955,7 +2113,7 @@ namespace TC2.Conquest
 								using (var group_title_text = GUI.Group.New2(size: GUI.Rm, padding: new(10, 6, 6, 6)))
 								{
 									group_title_text.DrawBackground(GUI.tex_window_sidebar_b);
-									
+
 									GUI.TitleCentered($"{h_stockpile.GetShortName()} - {stockpile_data.h_company.GetShortName()}".ToUpperOrdinal(), pivot: new(0.00f, 0.00f), font: GUI.Font.Editia, size: 20);
 									GUI.FocusableAsset(h_stockpile);
 
@@ -2048,7 +2206,7 @@ namespace TC2.Conquest
 														snapping = 1.00f,
 													};
 
-													var req_sell = item.ToRequirement() 
+													var req_sell = item.ToRequirement()
 													with
 													{
 														amount = 1.00f,
@@ -2532,7 +2690,7 @@ namespace TC2.Conquest
 												GUI.NewLine(8);
 
 												var unit_market_price_sell = depot.GetUnitSellPrice(in selected_item);
-												var prd = Crafting.Product.Money(unit_market_price_sell) 
+												var prd = Crafting.Product.Money(unit_market_price_sell)
 												with
 												{
 													snapping = 1.00f,
