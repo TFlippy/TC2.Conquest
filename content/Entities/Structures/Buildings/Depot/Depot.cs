@@ -1382,6 +1382,44 @@ namespace TC2.Conquest
 
 		}
 
+		// TODO: add weights span length check
+		public static float WeightSum(ulong mask, ReadOnlySpan<float> w)
+		{
+			var sum = 0.00f;
+			for (; mask != 0; mask &= mask - 1)
+			{
+				sum += w[Maths.TzCount(mask)];
+			}
+			return sum;
+		}
+
+		// https://en.wikipedia.org/wiki/Tversky_index
+		public static float Tversky_Internal(ulong a, ulong b, float alpha, float beta)
+		{
+			var common = Maths.PopCount(a & b);
+			if (common == 0) return 0.00f;
+
+			var only_a = Maths.PopCount(a & ~b); // wanted by A, absent in B
+			var only_b = Maths.PopCount(b & ~a); // present in B irrelevant to A
+
+			return common / (common + (alpha * only_a) + (beta * only_b));
+		}
+
+		public static float TverskyWeighted_Internal(ulong a, ulong b, float alpha, float beta, ReadOnlySpan<float> weights)
+		{
+			var common = WeightSum(a & b, weights);
+			if (common <= 0.00f) return 0.00f;
+
+			return common / (common + (alpha * WeightSum(a & ~b, weights)) + (beta * WeightSum(b & ~a, weights)));
+		}
+
+		public static float Tversky<T>(this T a, T b, float alpha, float beta) where T : unmanaged, Enum
+		=> Tversky_Internal(a: a.GetRawValue(), b: b.GetRawValue(), alpha: alpha, beta: beta);
+
+		public static float TverskyWeighted<T>(this T a, T b, float alpha, float beta, ReadOnlySpan<float> weights) where T : unmanaged, Enum
+		=> TverskyWeighted_Internal(a: a.GetRawValue(), b: b.GetRawValue(), alpha: alpha, beta: beta, weights: weights);
+
+
 
 		[Shitcode, WIP, Ugly]
 		[ISystem.PostUpdate.C(ISystem.Mode.Single, ISystem.Scope.Global, interval: 1.00f)]
@@ -1390,10 +1428,14 @@ namespace TC2.Conquest
 		[Source.Owned] ref Economy.Data economy, [Source.Owned] in Transform.Data transform,
 		[Source.Owned, Optional] in Faction.Data faction, [Source.Owned, Optional] in Company.Data company)
 		{
+
+
 			//App.WriteValue((ent_site.GetName(), location.h_location));
 #if SERVER
 
+			const bool use_item_resupply_chance = true;
 			const bool use_resupply_progress = true;
+			const float resupply_progress_mult = 0.10f;
 
 			ref var location_data = ref location.h_location.GetData();
 			if (location_data.IsNull()) return;
@@ -1401,7 +1443,7 @@ namespace TC2.Conquest
 			if (use_resupply_progress)
 			{
 				// TODO: temporary, just for testing
-				economy.resupply_progress += random.NextFloat01(Maths.Avg(location_data.statistics.economy, location_data.statistics.industrialization) * location_data.statistics.colonization) * 0.01f;
+				economy.resupply_progress += random.NextFloat01(Maths.Avg(location_data.statistics.economy, location_data.statistics.industrialization) * location_data.statistics.colonization) * info.DeltaTime * resupply_progress_mult;
 				if (economy.resupply_progress < 1.00f)
 				{
 					economy.Sync(ent_economy);
@@ -1464,6 +1506,7 @@ namespace TC2.Conquest
 
 			amount_baseline_mult *= Maths.Avg(Maths.Max(stats.colonization, stats.industrialization), Maths.Max(Maths.Avg(stats.profitability, stats.wealth), stats.economy));
 			amount_baseline_mult.LerpFMARef(1.00f, Maths.Avg(stats.industrialization, stats.urbanization) * stats.economy);
+			if (stats.market_baseline_mult > 0.00f) amount_baseline_mult *= stats.market_baseline_mult;
 
 			var items = stockpile_data.items.AsSpan();
 			for (var i = 0; i < items.Length; i++)
@@ -1475,17 +1518,21 @@ namespace TC2.Conquest
 				if (item.type != Shipment.Item.Type.Resource) continue;
 				if (item.max <= 0.00f) continue;
 
-				if (!random.NextBool(stats.economy)) continue;
-
 				ref var material = ref item.h_material.GetData();
 				if (material.IsNull()) continue;
 
 				ref var commodity = ref material.commodity.GetRefOrNull();
 				if (commodity.IsNull()) continue;
 
-				var availability_modifier = Maths.Avg(commodity.availability, amount_baseline_mult); // TensorPrimitives.Norm([commodity.availability, commodity.market_supply_min * stats.industrialization * stats.colonization, stats.economy * amount_baseline_mult]);
-				// availability_modifier.AvgRef(commodity.categories.GetRatio(location_data.goods_trading));
+				var availability_modifier = Maths.Avg(commodity.availability, amount_baseline_mult);
+
+				//if (!random.NextBool(Maths.Avg(availability_modifier, stats.economy))) continue;
+				if (use_item_resupply_chance && !random.NextBool(availability_modifier * stats.economy)) continue;
+
 				
+				/*var availability_modifier = Maths.Avg(commodity.availability, amount_baseline_mult);*/ // TensorPrimitives.Norm([commodity.availability, commodity.market_supply_min * stats.industrialization * stats.colonization, stats.economy * amount_baseline_mult]);
+																									 // availability_modifier.AvgRef(commodity.categories.GetRatio(location_data.goods_trading));
+
 				//availability_modifier = TensorPrimitives.Norm([availability_modifier, stats.economy, commodity.market_supply_initial_ratio, amount_baseline_mult]);
 
 				// var production_raw = 1.00f; //availability_modifier;
@@ -1526,26 +1573,62 @@ namespace TC2.Conquest
 				// target_fill = Maths.Clamp(target_fill, commodity.market_supply_min, 0.95f);
 
 
-				target_fill *= random.NextFloatExtra(0.90f, 0.20f);
-				var target_quantity = item.max * target_fill;
+				//target_fill *= random.NextFloatExtra(0.90f, 0.20f);
+				//var target_quantity = item.max * target_fill;
 
-				var refill_rate = commodity.market_refill_rate_mult.ElseIfZero(0.10f);
+				//var refill_rate = commodity.market_refill_rate_mult.ElseIfZero(0.10f);
 
 				//var response = Maths.Clamp(
 				//	update_seconds * refill_rate / refill_seconds,
 				//	0.00f,
 				//	1.00f);
 
+				var score_total = location_data.industry.GetRatio(commodity.industries_produce) * stats.industrialization;
+				score_total += Tversky(commodity.buildings_produce, location_data.buildings, 0.35f, 0.25f) * Maths.Avg(stats.urbanization, stats.colonization);
+				score_total -= Tversky(commodity.industries_consume, location_data.industry, 0.40f, 0.22f) * stats.industrialization;
+				
+				score_total += Tversky(commodity.buildings_sell, location_data.buildings, 0.30f, 0.22f) * stats.economy;
+				//production_total *= Tversky(commodity.buildings_consume, location_data.buildings, 0.30f, 0.22f);
+
+				score_total += Tversky(commodity.categories, IMap.Goods.Construction_Materials | IMap.Goods.Metals | IMap.Goods.Industrial | IMap.Goods.Finished_Products | IMap.Goods.Components, 0.50f, 0.22f) * stats.growth;
+				if (commodity.flags.HasAny(IMaterial.Commodity.Flags.Subsidized))
+				{
+					score_total += (((1.00f - (stats.colonization * stats.urbanization)) - stats.corruption) * availability_modifier) / (commodity.market_price); // * (1.00f + stats.corruption));
+				}
+
+				//production_total = Tversky(commodity.buildings_consume, location_data.buildings, 0.40f, 0.22f);
+
+				var filled_ratio = Maths.Normalize01(item.quantity, item.max);
+
+				var score_total_scaled = (score_total * Maths.Max(material.quantity_max, item.max)).Snap(1);
+				var quantity_decay = 0.00f;
+				
+				if (score_total_scaled < 0.00f) // location's own production can't keep up, so it's always undersupplied and there's overall high demand
+				{
+					quantity_decay = score_total_scaled.Abs();
+				}
+
+
+				var target_quantity = score_total_scaled;
 				var old_quantity = item.quantity;
-				var delta_target = (target_quantity - old_quantity);
-				var new_quantity = old_quantity + (delta_target * random.NextFloatExtra(refill_rate, 0.50f).Clamp01());
+				//var new_quantity = Maths.MoveTowards(old_quantity, target_quantity, ((random.NextFloat01(material.quantity_max * filled_ratio) * stats.economy) + quantity_decay).Snap(1));
+				var new_quantity = Maths.MoveTowards(old_quantity, target_quantity, (((random.NextFloat01(material.quantity_max * filled_ratio) + quantity_decay) * stats.economy)).Snap(1));
+
+				//var old_quantity = item.quantity;
+				//var delta_target = (target_quantity - old_quantity);
+				//var new_quantity = old_quantity + (delta_target * random.NextFloatExtra(refill_rate, 0.50f).Clamp01());
 				//var new_quantity = old_quantity + (delta_target);
 				//new_quantity = Maths.Clamp(new_quantity, 0.00f, item.max); //.Snap(1);
-				new_quantity = Maths.Clamp(new_quantity, 0.00f, item.max).Snap(1);
+				//new_quantity = Maths.Clamp(new_quantity, 0.00f, item.max).Snap(1);
 				// new_quantity = target_quantity;
 				//new_quantity = demand;
 				//new_quantity = item.max * 0.75f;
 				//new_quantity = target_quantity; // target_quantity; // demand; // item.max * demand;
+
+				//new_quantity = material.quantity_max * score_total; // Tversky(commodity.buildings_produce, location_data.buildings, 0.25f, 0.25f);
+				//new_quantity = score_total_scaled; // Maths.Max(material.quantity_max, item.max) * score_total; // Tversky(commodity.buildings_produce, location_data.buildings, 0.25f, 0.25f);
+
+				//new_quantity = item.max;
 
 				if (new_quantity != old_quantity)
 				{
