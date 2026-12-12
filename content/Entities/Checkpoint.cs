@@ -1023,7 +1023,8 @@ namespace TC2.Base.Components
 
 
 												//var can_enter = (is_current_region & h_character == h_character_active) && is_owned && (this.ent_checkpoint == Interactable.GetCurrentTarget() && !children_r_span.Contains(ent_character_active)); // is_owned && !Client.IsLoadingRegion();
-												var can_enter = (is_current_region) && is_owned && (this.ent_checkpoint == Interactable.GetCurrentTarget() && !children_r_span.Contains(ent_character_active)); // is_owned && !Client.IsLoadingRegion();
+												//var can_enter = (is_current_region && h_character_active) &&  is_owned && (this.ent_checkpoint == Interactable.GetCurrentTarget() && !children_r_span.Contains(ent_character_active)); // is_owned && !Client.IsLoadingRegion();
+												var can_enter = (is_current_region && h_character_active) && (this.ent_checkpoint == Interactable.GetCurrentTarget() && !children_r_span.Contains(ent_character_active)); // is_owned && !Client.IsLoadingRegion();
 												var can_exit = h_character & !is_inside & is_parented_to_entrance & is_owned;
 												//var can_spawn = h_character & is_inside & is_parented_to_entrance & is_owned; // children_r_span.Contains(ent_r); // is_current_region && h_character && this.ent_checkpoint == Interactable.GetCurrentTarget(); // is_owned && !Client.IsLoadingRegion();
 												var can_move = h_character & is_parented_to_entrance;

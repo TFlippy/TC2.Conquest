@@ -1,7 +1,7 @@
 ﻿{
 	$prefab: "g.coalition.00"
 	$prefab_region: "zeppelin.00"
-	$version: "0.1.75.4"
+	$version: "0.1.77.0"
 	name: "Kobolder"
 	name_short: "Kobolder"
 	name_imperial: "Kobolder"

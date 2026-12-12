@@ -1400,7 +1400,7 @@ namespace TC2.Conquest
 			if (common == 0) return 0.00f;
 
 			var only_a = Maths.PopCount(a & ~b); // wanted by A, absent in B
-			var only_b = Maths.PopCount(b & ~a); // present in B irrelevant to A
+			var only_b = Maths.PopCount(b & ~a); // present in B, irrelevant to A
 
 			return common / (common + (alpha * only_a) + (beta * only_b));
 		}
@@ -1422,9 +1422,9 @@ namespace TC2.Conquest
 
 
 		[Shitcode, WIP, Ugly]
-		[ISystem.PostUpdate.C(ISystem.Mode.Single, ISystem.Scope.Global, interval: 1.00f)]
+		[ISystem.PostUpdate.C(ISystem.Mode.Single, ISystem.Scope.Global, interval: 5.00f)]
 		public static void OnUpdateEconomy(ISystem.Info.Global info, ref Region.Data.Global region_global, ref XorRandom random, Entity ent_economy,
-		[Source.Owned] ref Stockpile.Data stockpile, [Source.Owned] ref Location.Data location,
+		[Source.Owned] ref Stockpile.Data stockpile, [Source.Owned] ref Location.Data location, [Source.Global] ref World.Global world,
 		[Source.Owned] ref Economy.Data economy, [Source.Owned] in Transform.Data transform,
 		[Source.Owned, Optional] in Faction.Data faction, [Source.Owned, Optional] in Company.Data company)
 		{
@@ -1435,7 +1435,7 @@ namespace TC2.Conquest
 
 			const bool use_item_resupply_chance = true;
 			const bool use_resupply_progress = true;
-			const float resupply_progress_mult = 0.10f;
+			const float resupply_progress_mult = 0.01f;
 
 			ref var location_data = ref location.h_location.GetData();
 			if (location_data.IsNull()) return;
@@ -1443,7 +1443,7 @@ namespace TC2.Conquest
 			if (use_resupply_progress)
 			{
 				// TODO: temporary, just for testing
-				economy.resupply_progress += random.NextFloat01(Maths.Avg(location_data.statistics.economy, location_data.statistics.industrialization) * location_data.statistics.colonization) * info.DeltaTime * resupply_progress_mult;
+				economy.resupply_progress += random.NextFloat01(Maths.Avg(location_data.statistics.economy, location_data.statistics.industrialization) * location_data.statistics.colonization) * info.DeltaTime * world.speed * resupply_progress_mult;
 				if (economy.resupply_progress < 1.00f)
 				{
 					economy.Sync(ent_economy);
@@ -1527,7 +1527,7 @@ namespace TC2.Conquest
 				var availability_modifier = Maths.Avg(commodity.availability, amount_baseline_mult);
 
 				//if (!random.NextBool(Maths.Avg(availability_modifier, stats.economy))) continue;
-				if (use_item_resupply_chance && !random.NextBool(availability_modifier * stats.economy)) continue;
+				if (use_item_resupply_chance && !random.NextBool(0.10f + (stats.economy * 0.20f))) continue; // TODO: cache the added chance outside the loop
 
 				
 				/*var availability_modifier = Maths.Avg(commodity.availability, amount_baseline_mult);*/ // TensorPrimitives.Norm([commodity.availability, commodity.market_supply_min * stats.industrialization * stats.colonization, stats.economy * amount_baseline_mult]);
@@ -1602,7 +1602,8 @@ namespace TC2.Conquest
 
 				var score_total_scaled = (score_total * Maths.Max(material.quantity_max, item.max)).Snap(1);
 				var quantity_decay = 0.00f;
-				
+				var refill_rate_mult_base = commodity.market_refill_rate_mult.ElseIfZero(0.10f);
+
 				if (score_total_scaled < 0.00f) // location's own production can't keep up, so it's always undersupplied and there's overall high demand
 				{
 					quantity_decay = score_total_scaled.Abs();
@@ -1612,7 +1613,9 @@ namespace TC2.Conquest
 				var target_quantity = score_total_scaled;
 				var old_quantity = item.quantity;
 				//var new_quantity = Maths.MoveTowards(old_quantity, target_quantity, ((random.NextFloat01(material.quantity_max * filled_ratio) * stats.economy) + quantity_decay).Snap(1));
-				var new_quantity = Maths.MoveTowards(old_quantity, target_quantity, (((random.NextFloat01(material.quantity_max * filled_ratio) + quantity_decay) * stats.economy)).Snap(1));
+				
+				// this can actually overshoot, but let's leave it like this - it's funny
+				var new_quantity = Maths.MoveTowards(old_quantity, target_quantity, (((random.NextFloat01(material.quantity_max * Maths.Avg(refill_rate_mult_base, stats.industrialization)) + quantity_decay) * stats.economy)).Snap(1)).Snap(1);
 
 				//var old_quantity = item.quantity;
 				//var delta_target = (target_quantity - old_quantity);

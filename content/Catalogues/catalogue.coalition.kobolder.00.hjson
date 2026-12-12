@@ -1,5 +1,5 @@
 ﻿{
-	$version: "0.1.76.0"
+	$version: "0.1.77.0"
 	name: "Kobolder"
 	
 	h_company: kobolder
@@ -121,6 +121,11 @@
 		{
 			type: resource
 			h_material: chow
+			quantity: 1000.000
+		}
+		{
+			type: resource
+			h_material: can
 			quantity: 1000.000
 		}
 		{
