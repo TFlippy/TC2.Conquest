@@ -1,5 +1,5 @@
 ﻿{
-	$version: "0.1.74.0"
+	$version: "0.1.77.0"
 	name: "Short Breechloader"
 	desc:
 		'''
@@ -9,6 +9,7 @@
 	flags: selectable
 	slot: primary
 	categories: weapon, junk, gun, short_range, inaccurate, cheap, civilian, industrial, slow, unstable
+	connotations: none
 	species: kobold
 	
 	character_flags:
@@ -18,10 +19,6 @@
 		exclude: none
 		weight: 2.800
 	}
-	
-	amount_multiplier_min: 1.000
-	amount_multiplier_max: 1.000
-	cost: 0.000
 	
 	shipment:
 	{
@@ -35,15 +32,15 @@
 			}
 			{
 				type: resource
-				material: ammo.mg.hv
+				material: ammo.mg.lv
 				quantity: 20.000
-				flags: none
+				flags: despawn
 			}
 			{
 				type: resource
 				material: ammo.hc.ap
-				quantity: 30.000
-				flags: none
+				quantity: 20.000
+				flags: despawn
 			}
 			null
 		]

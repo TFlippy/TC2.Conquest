@@ -1,5 +1,5 @@
 ﻿{
-	$version: "0.1.74.0"
+	$version: "0.1.77.0"
 	name: "Pocket Breechloader"
 	desc:
 		'''
@@ -9,6 +9,7 @@
 	flags: selectable
 	slot: secondary
 	categories: weapon, junk, gun, short_range, weak, inaccurate, small, cheap, civilian, slow
+	connotations: none
 	species: kobold
 	
 	character_flags:
@@ -18,10 +19,6 @@
 		exclude: none
 		weight: 1.350
 	}
-	
-	amount_multiplier_min: 1.000
-	amount_multiplier_max: 1.000
-	cost: 0.000
 	
 	shipment:
 	{
@@ -42,7 +39,7 @@
 			{
 				type: resource
 				material: ammo.hc.lv
-				quantity: 40.000
+				quantity: 30.000
 				flags: despawn, no_consume
 			}
 			null

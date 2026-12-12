@@ -1,10 +1,11 @@
 ﻿{
-	$version: "0.1.74.0"
+	$version: "0.1.77.0"
 	name: "Bazooka"
 	
 	flags: none
 	slot: primary
 	categories: weapon, dangerous, heavy, explosive, gun, short_range, powerful
+	connotations: none
 	species: kobold
 	
 	character_flags:
@@ -14,10 +15,6 @@
 		exclude: slave
 		weight: 1.100
 	}
-	
-	amount_multiplier_min: 1.000
-	amount_multiplier_max: 1.000
-	cost: 0.000
 	
 	shipment:
 	{
@@ -33,7 +30,7 @@
 				type: resource
 				material: ammo.rocket.lv
 				quantity: 4.000
-				flags: none
+				flags: despawn
 			}
 			null
 			null

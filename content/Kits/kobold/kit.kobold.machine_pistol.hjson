@@ -1,5 +1,5 @@
 ﻿{
-	$version: "0.1.74.0"
+	$version: "0.1.77.0"
 	name: "Machine Pistol"
 	desc:
 		'''
@@ -9,6 +9,7 @@
 	flags: selectable
 	slot: primary
 	categories: weapon, gun, short_range, small, fancy
+	connotations: none
 	species: kobold
 	
 	character_flags:
@@ -18,10 +19,6 @@
 		exclude: none
 		weight: 1.400
 	}
-	
-	amount_multiplier_min: 1.000
-	amount_multiplier_max: 1.000
-	cost: 0.000
 	
 	shipment:
 	{
@@ -35,9 +32,9 @@
 			}
 			{
 				type: resource
-				material: ammo.lc.hp
-				quantity: 150.000
-				flags: no_consume
+				material: ammo.lc.lv
+				quantity: 120.000
+				flags: despawn, no_consume
 			}
 			null
 			null

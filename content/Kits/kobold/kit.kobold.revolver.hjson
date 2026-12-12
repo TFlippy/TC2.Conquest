@@ -1,10 +1,11 @@
 ﻿{
-	$version: "0.1.74.0"
+	$version: "0.1.77.0"
 	name: "Revolver"
 	
 	flags: selectable
 	slot: secondary
 	categories: weapon, gun, short_range
+	connotations: none
 	species: kobold
 	
 	character_flags:
@@ -14,10 +15,6 @@
 		exclude: none
 		weight: 1.600
 	}
-	
-	amount_multiplier_min: 1.000
-	amount_multiplier_max: 1.000
-	cost: 0.000
 	
 	shipment:
 	{
@@ -32,8 +29,8 @@
 			{
 				type: resource
 				material: ammo.hc.hv
-				quantity: 50.000
-				flags: no_consume
+				quantity: 40.000
+				flags: despawn, no_consume
 			}
 			null
 			null
