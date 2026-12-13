@@ -1382,43 +1382,6 @@ namespace TC2.Conquest
 
 		}
 
-		// TODO: add weights span length check
-		public static float WeightSum(ulong mask, ReadOnlySpan<float> w)
-		{
-			var sum = 0.00f;
-			for (; mask != 0; mask &= mask - 1)
-			{
-				sum += w[Maths.TzCount(mask)];
-			}
-			return sum;
-		}
-
-		// https://en.wikipedia.org/wiki/Tversky_index
-		public static float Tversky_Internal(ulong a, ulong b, float alpha, float beta)
-		{
-			var common = Maths.PopCount(a & b);
-			if (common == 0) return 0.00f;
-
-			var only_a = Maths.PopCount(a & ~b); // wanted by A, absent in B
-			var only_b = Maths.PopCount(b & ~a); // present in B, irrelevant to A
-
-			return common / (common + (alpha * only_a) + (beta * only_b));
-		}
-
-		public static float TverskyWeighted_Internal(ulong a, ulong b, float alpha, float beta, ReadOnlySpan<float> weights)
-		{
-			var common = WeightSum(a & b, weights);
-			if (common <= 0.00f) return 0.00f;
-
-			return common / (common + (alpha * WeightSum(a & ~b, weights)) + (beta * WeightSum(b & ~a, weights)));
-		}
-
-		public static float Tversky<T>(this T a, T b, float alpha, float beta) where T : unmanaged, Enum
-		=> Tversky_Internal(a: a.GetRawValue(), b: b.GetRawValue(), alpha: alpha, beta: beta);
-
-		public static float TverskyWeighted<T>(this T a, T b, float alpha, float beta, ReadOnlySpan<float> weights) where T : unmanaged, Enum
-		=> TverskyWeighted_Internal(a: a.GetRawValue(), b: b.GetRawValue(), alpha: alpha, beta: beta, weights: weights);
-
 		// NOTE: ILocation.Statistics is already part of ILocation.Data, but it should get lowered if this gets inlined (in case of OnUpdateEconomy system)
 		// TODO: still pretty unfinished and not accurate enough
 		// TODO: probably make this return a struct for future compatibility, since I'd like to have production/consumption/trading scores separate
@@ -1426,13 +1389,13 @@ namespace TC2.Conquest
 		public static float CalculateCommodityScore(ref IMaterial.Commodity commodity, ref ILocation.Data location_data, in ILocation.Statistics stats, float availability_modifier)
 		{
 			var score_total = location_data.industry.GetRatio(commodity.industries_produce) * stats.industrialization;
-			score_total += Tversky(commodity.buildings_produce, location_data.buildings, 0.35f, 0.25f) * Maths.Avg(stats.urbanization, stats.colonization);
-			score_total -= Tversky(commodity.industries_consume, location_data.industry, 0.40f, 0.22f) * stats.industrialization;
+			score_total += Maths.Tversky(commodity.buildings_produce, location_data.buildings, 0.35f, 0.25f) * Maths.Avg(stats.urbanization, stats.colonization);
+			score_total -= Maths.Tversky(commodity.industries_consume, location_data.industry, 0.40f, 0.22f) * stats.industrialization;
 
-			score_total += Tversky(commodity.buildings_sell, location_data.buildings, 0.30f, 0.22f) * stats.economy;
+			score_total += Maths.Tversky(commodity.buildings_sell, location_data.buildings, 0.30f, 0.22f) * stats.economy;
 			//production_total *= Tversky(commodity.buildings_consume, location_data.buildings, 0.30f, 0.22f);
 
-			score_total += Tversky(commodity.categories, IMap.Goods.Construction_Materials | IMap.Goods.Metals | IMap.Goods.Industrial | IMap.Goods.Finished_Products | IMap.Goods.Components, 0.50f, 0.22f) * stats.growth;
+			score_total += Maths.Tversky(commodity.categories, IMap.Goods.Construction_Materials | IMap.Goods.Metals | IMap.Goods.Industrial | IMap.Goods.Finished_Products | IMap.Goods.Components, 0.50f, 0.22f) * stats.growth;
 			if (commodity.flags.HasAny(IMaterial.Commodity.Flags.Subsidized))
 			{
 				score_total += (((1.00f - (stats.colonization * stats.urbanization)) - stats.corruption) * availability_modifier) / (commodity.market_price); // * (1.00f + stats.corruption));
