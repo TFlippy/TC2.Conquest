@@ -1419,8 +1419,42 @@ namespace TC2.Conquest
 		public static float TverskyWeighted<T>(this T a, T b, float alpha, float beta, ReadOnlySpan<float> weights) where T : unmanaged, Enum
 		=> TverskyWeighted_Internal(a: a.GetRawValue(), b: b.GetRawValue(), alpha: alpha, beta: beta, weights: weights);
 
+		// NOTE: ILocation.Statistics is already part of ILocation.Data, but it should get lowered if this gets inlined (in case of OnUpdateEconomy system)
+		// TODO: still pretty unfinished and not accurate enough
+		// TODO: probably make this return a struct for future compatibility, since I'd like to have production/consumption/trading scores separate
+		[Ugly, WIP]
+		public static float CalculateCommodityScore(ref IMaterial.Commodity commodity, ref ILocation.Data location_data, in ILocation.Statistics stats, float availability_modifier)
+		{
+			var score_total = location_data.industry.GetRatio(commodity.industries_produce) * stats.industrialization;
+			score_total += Tversky(commodity.buildings_produce, location_data.buildings, 0.35f, 0.25f) * Maths.Avg(stats.urbanization, stats.colonization);
+			score_total -= Tversky(commodity.industries_consume, location_data.industry, 0.40f, 0.22f) * stats.industrialization;
 
+			score_total += Tversky(commodity.buildings_sell, location_data.buildings, 0.30f, 0.22f) * stats.economy;
+			//production_total *= Tversky(commodity.buildings_consume, location_data.buildings, 0.30f, 0.22f);
 
+			score_total += Tversky(commodity.categories, IMap.Goods.Construction_Materials | IMap.Goods.Metals | IMap.Goods.Industrial | IMap.Goods.Finished_Products | IMap.Goods.Components, 0.50f, 0.22f) * stats.growth;
+			if (commodity.flags.HasAny(IMaterial.Commodity.Flags.Subsidized))
+			{
+				score_total += (((1.00f - (stats.colonization * stats.urbanization)) - stats.corruption) * availability_modifier) / (commodity.market_price); // * (1.00f + stats.corruption));
+			}
+
+			////production_total = Tversky(commodity.buildings_consume, location_data.buildings, 0.40f, 0.22f);
+
+			//var filled_ratio = Maths.Normalize01(item.quantity, item.max);
+
+			//var score_total_scaled = (score_total * Maths.Max(material.quantity_max, item.max)).Snap(1);
+			//var quantity_decay = 0.00f;
+			//var refill_rate_mult_base = commodity.market_refill_rate_mult.ElseIfZero(0.10f);
+
+			//if (score_total_scaled < 0.00f) // location's own production can't keep up, so it's always undersupplied and there's overall high demand
+			//{
+			//	quantity_decay = score_total_scaled.Abs();
+			//}
+
+			return score_total;
+		}
+
+#if SERVER
 		[Shitcode, WIP, Ugly]
 		[ISystem.PostUpdate.C(ISystem.Mode.Single, ISystem.Scope.Global, interval: 5.00f)]
 		public static void OnUpdateEconomy(ISystem.Info.Global info, ref Region.Data.Global region_global, ref XorRandom random, Entity ent_economy,
@@ -1428,10 +1462,8 @@ namespace TC2.Conquest
 		[Source.Owned] ref Economy.Data economy, [Source.Owned] in Transform.Data transform,
 		[Source.Owned, Optional] in Faction.Data faction, [Source.Owned, Optional] in Company.Data company)
 		{
-
-
 			//App.WriteValue((ent_site.GetName(), location.h_location));
-#if SERVER
+
 
 			const bool use_item_resupply_chance = true;
 			const bool use_resupply_progress = true;
@@ -1559,18 +1591,20 @@ namespace TC2.Conquest
 				//	0.00f,
 				//	1.00f);
 
-				var score_total = location_data.industry.GetRatio(commodity.industries_produce) * stats.industrialization;
-				score_total += Tversky(commodity.buildings_produce, location_data.buildings, 0.35f, 0.25f) * Maths.Avg(stats.urbanization, stats.colonization);
-				score_total -= Tversky(commodity.industries_consume, location_data.industry, 0.40f, 0.22f) * stats.industrialization;
-				
-				score_total += Tversky(commodity.buildings_sell, location_data.buildings, 0.30f, 0.22f) * stats.economy;
-				//production_total *= Tversky(commodity.buildings_consume, location_data.buildings, 0.30f, 0.22f);
+				//var score_total = location_data.industry.GetRatio(commodity.industries_produce) * stats.industrialization;
+				//score_total += Tversky(commodity.buildings_produce, location_data.buildings, 0.35f, 0.25f) * Maths.Avg(stats.urbanization, stats.colonization);
+				//score_total -= Tversky(commodity.industries_consume, location_data.industry, 0.40f, 0.22f) * stats.industrialization;
 
-				score_total += Tversky(commodity.categories, IMap.Goods.Construction_Materials | IMap.Goods.Metals | IMap.Goods.Industrial | IMap.Goods.Finished_Products | IMap.Goods.Components, 0.50f, 0.22f) * stats.growth;
-				if (commodity.flags.HasAny(IMaterial.Commodity.Flags.Subsidized))
-				{
-					score_total += (((1.00f - (stats.colonization * stats.urbanization)) - stats.corruption) * availability_modifier) / (commodity.market_price); // * (1.00f + stats.corruption));
-				}
+				//score_total += Tversky(commodity.buildings_sell, location_data.buildings, 0.30f, 0.22f) * stats.economy;
+				////production_total *= Tversky(commodity.buildings_consume, location_data.buildings, 0.30f, 0.22f);
+
+				//score_total += Tversky(commodity.categories, IMap.Goods.Construction_Materials | IMap.Goods.Metals | IMap.Goods.Industrial | IMap.Goods.Finished_Products | IMap.Goods.Components, 0.50f, 0.22f) * stats.growth;
+				//if (commodity.flags.HasAny(IMaterial.Commodity.Flags.Subsidized))
+				//{
+				//	score_total += (((1.00f - (stats.colonization * stats.urbanization)) - stats.corruption) * availability_modifier) / (commodity.market_price); // * (1.00f + stats.corruption));
+				//}
+
+				var score_total = CalculateCommodityScore(commodity: ref commodity, location_data: ref location_data, stats: in stats, availability_modifier: availability_modifier);
 
 				//production_total = Tversky(commodity.buildings_consume, location_data.buildings, 0.40f, 0.22f);
 
@@ -1621,8 +1655,8 @@ namespace TC2.Conquest
 			}
 
 			economy.Sync(ent_economy);
-#endif
 		}
+#endif
 
 #if CLIENT
 		public struct DepotGUI: IGUICommand
