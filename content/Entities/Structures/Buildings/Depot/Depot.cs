@@ -1462,9 +1462,6 @@ namespace TC2.Conquest
 		[Source.Owned] ref Economy.Data economy, [Source.Owned] in Transform.Data transform,
 		[Source.Owned, Optional] in Faction.Data faction, [Source.Owned, Optional] in Company.Data company)
 		{
-			//App.WriteValue((ent_site.GetName(), location.h_location));
-
-
 			const bool use_item_resupply_chance = true;
 			const bool use_resupply_progress = true;
 			const float resupply_progress_mult = 0.001f;
@@ -1494,24 +1491,9 @@ namespace TC2.Conquest
 			var is_stockpile_dirty = false;
 			//App.WriteValue(d_stockpile);
 
-			const float update_seconds = 1.00f;
-			const float refill_seconds = 2.00f;
-
 			static float SaturateScore(float score) => score / (1.00f + score);
 
-			//var baseline_fill = stats.market_baseline_mult > 0.00f
-			//	? stats.market_baseline_mult
-			//	: 0.15f;
-
-			//baseline_fill = Maths.Clamp(baseline_fill, 0.00f, 0.90f);
-
 			var amount_baseline_mult = 1.00f;
-			//var amount_capacity_mult = 1.00f;
-
-			//amount_capacity_mult *= Maths.Avg(stats.economy, stats.exploitability);
-			//amount_capacity_mult.LerpFMARef(1.00f, stats.economy * stats.industrialization * stats.colonization * stats.urbanization);
-			//amount_capacity_mult.LerpFMARef(1.00f, stats.wealth * stats.urbanization * stats.economy);
-
 			amount_baseline_mult *= Maths.Avg(Maths.Max(stats.colonization, stats.industrialization), Maths.Max(Maths.Avg(stats.profitability, stats.wealth), stats.economy));
 			amount_baseline_mult.LerpFMARef(1.00f, Maths.Avg(stats.industrialization, stats.urbanization) * stats.economy);
 			if (stats.market_baseline_mult > 0.00f) amount_baseline_mult *= stats.market_baseline_mult;
@@ -1537,76 +1519,8 @@ namespace TC2.Conquest
 				//if (!random.NextBool(Maths.Avg(availability_modifier, stats.economy))) continue;
 				if (use_item_resupply_chance && !random.NextBool(0.10f + (stats.economy * 0.20f))) continue; // TODO: cache the added chance outside the loop
 
-				
-				/*var availability_modifier = Maths.Avg(commodity.availability, amount_baseline_mult);*/ // TensorPrimitives.Norm([commodity.availability, commodity.market_supply_min * stats.industrialization * stats.colonization, stats.economy * amount_baseline_mult]);
-																									 // availability_modifier.AvgRef(commodity.categories.GetRatio(location_data.goods_trading));
-
-				//availability_modifier = TensorPrimitives.Norm([availability_modifier, stats.economy, commodity.market_supply_initial_ratio, amount_baseline_mult]);
-
-				// var production_raw = 1.00f; //availability_modifier;
-				// // if (commodity.categories_produce.IsNotEmpty()) production_raw *= Maths.LerpFMA(0.35f, 0.90f, stats.colonization * commodity.categories_produce.GetCount(location_data.categories));
-				// // if (commodity.industries_produce.IsNotEmpty()) production_raw *= Maths.LerpFMA(0.44f, 1.00f, stats.colonization * stats.industrialization * stats.economy * commodity.industries_produce.GetCount(location_data.industry));
-				// // if (commodity.buildings_produce.IsNotEmpty()) production_raw *= Maths.LerpFMA(0.30f, 1.20f, stats.colonization * stats.industrialization * stats.economy * commodity.buildings_produce.GetRatio(location_data.buildings));
-
-				// var consumption_raw = 1.00f; //stats.industrialization * stats.colonization;
-				// // if (commodity.buildings_consume.IsNotEmpty()) consumption_raw *= Maths.LerpFMA(0.30f, 1.20f, stats.colonization * stats.urbanization * stats.economy * location_data.buildings.GetCount(commodity.buildings_consume));
-				// // if (commodity.categories_consume.IsNotEmpty()) consumption_raw *= Maths.LerpFMA(0.35f, 0.90f, stats.colonization * commodity.categories_consume.GetCount(location_data.categories));
-				// // if (commodity.industries_consume.IsNotEmpty()) consumption_raw *= Maths.LerpFMA(0.44f, 1.50f, stats.colonization * stats.industrialization * stats.economy * commodity.industries_consume.GetCount(location_data.industry));
-				// // consumption_raw += commodity.categories.GetCount(IMap.Goods.Military | IMap.Goods.Munitions | IMap.Goods.Weapons, stats.military); // consumption_raw *= stats.military;
-
-				// var supply = 0.00f;
-				// supply += production_raw;
-				// //supply *= Maths.SumRatio(stats.wealth, stats.exploitability);
-
-				// var demand = 0.00f;
-				// demand += consumption_raw;
-
-				// var minimum_fill = (commodity.market_supply_min > 0.00f
-				// 	? commodity.market_supply_min
-				// 	: 0.10f) * amount_baseline_mult;
-
-				// minimum_fill = Maths.Clamp(minimum_fill, 0.00f, 0.90f);
-
-				//var target_fill = ((baseline_fill * 0.50f) + (0.70f * supply) - (0.20f * demand)) * amount_capacity_mult;
-				// var target_fill = Maths.SumRatio(supply, demand); 
-				var target_fill = availability_modifier; // SaturateScore(supply + (demand * stats.economy)); // Maths.SumRatio(supply, demand); 
-														 // ((baseline_fill * 0.00f) + (0.00f * supply) - (1.00f * demand)); // * amount_capacity_mult;
-														 //var target_fill = (Maths.Avg(baseline_fill, (0.60f * supply))) - (0.30f * demand);
-														 //target_fill = Maths.Clamp(target_fill, minimum_fill, 0.90f);
-														 //target_fill = Maths.Clamp(target_fill, 0.10f, 0.90f);
-
-				//target_fill *= random.NextFloatExtra(0.90f, 0.20f);
-				//target_fill = Maths.Clamp(target_fill, random.NextFloat01(0.20f), 0.20f + random.NextFloat01(0.80f));
-				//target_fill = Maths.Clamp(target_fill * random.NextFloatExtra(0.95f, 0.10f), 0.01f, 0.95f);
-				// target_fill = Maths.Clamp(target_fill, commodity.market_supply_min, 0.95f);
-
-
-				//target_fill *= random.NextFloatExtra(0.90f, 0.20f);
-				//var target_quantity = item.max * target_fill;
-
-				//var refill_rate = commodity.market_refill_rate_mult.ElseIfZero(0.10f);
-
-				//var response = Maths.Clamp(
-				//	update_seconds * refill_rate / refill_seconds,
-				//	0.00f,
-				//	1.00f);
-
-				//var score_total = location_data.industry.GetRatio(commodity.industries_produce) * stats.industrialization;
-				//score_total += Tversky(commodity.buildings_produce, location_data.buildings, 0.35f, 0.25f) * Maths.Avg(stats.urbanization, stats.colonization);
-				//score_total -= Tversky(commodity.industries_consume, location_data.industry, 0.40f, 0.22f) * stats.industrialization;
-
-				//score_total += Tversky(commodity.buildings_sell, location_data.buildings, 0.30f, 0.22f) * stats.economy;
-				////production_total *= Tversky(commodity.buildings_consume, location_data.buildings, 0.30f, 0.22f);
-
-				//score_total += Tversky(commodity.categories, IMap.Goods.Construction_Materials | IMap.Goods.Metals | IMap.Goods.Industrial | IMap.Goods.Finished_Products | IMap.Goods.Components, 0.50f, 0.22f) * stats.growth;
-				//if (commodity.flags.HasAny(IMaterial.Commodity.Flags.Subsidized))
-				//{
-				//	score_total += (((1.00f - (stats.colonization * stats.urbanization)) - stats.corruption) * availability_modifier) / (commodity.market_price); // * (1.00f + stats.corruption));
-				//}
-
+				var target_fill = availability_modifier; 
 				var score_total = CalculateCommodityScore(commodity: ref commodity, location_data: ref location_data, stats: in stats, availability_modifier: availability_modifier);
-
-				//production_total = Tversky(commodity.buildings_consume, location_data.buildings, 0.40f, 0.22f);
 
 				var filled_ratio = Maths.Normalize01(item.quantity, item.max);
 
@@ -1621,26 +1535,9 @@ namespace TC2.Conquest
 
 				var target_quantity = score_total_scaled;
 				var old_quantity = item.quantity;
-				//var new_quantity = Maths.MoveTowards(old_quantity, target_quantity, ((random.NextFloat01(material.quantity_max * filled_ratio) * stats.economy) + quantity_decay).Snap(1));
-				
+
 				// this can actually overshoot, but let's leave it like this - it's funny
 				var new_quantity = Maths.MoveTowards(old_quantity, target_quantity, (((random.NextFloat01(material.quantity_max * Maths.Avg(refill_rate_mult_base, stats.industrialization)) + quantity_decay) * stats.economy)).Snap(1)).Snap(1);
-
-				//var old_quantity = item.quantity;
-				//var delta_target = (target_quantity - old_quantity);
-				//var new_quantity = old_quantity + (delta_target * random.NextFloatExtra(refill_rate, 0.50f).Clamp01());
-				//var new_quantity = old_quantity + (delta_target);
-				//new_quantity = Maths.Clamp(new_quantity, 0.00f, item.max); //.Snap(1);
-				//new_quantity = Maths.Clamp(new_quantity, 0.00f, item.max).Snap(1);
-				// new_quantity = target_quantity;
-				//new_quantity = demand;
-				//new_quantity = item.max * 0.75f;
-				//new_quantity = target_quantity; // target_quantity; // demand; // item.max * demand;
-
-				//new_quantity = material.quantity_max * score_total; // Tversky(commodity.buildings_produce, location_data.buildings, 0.25f, 0.25f);
-				//new_quantity = score_total_scaled; // Maths.Max(material.quantity_max, item.max) * score_total; // Tversky(commodity.buildings_produce, location_data.buildings, 0.25f, 0.25f);
-
-				//new_quantity = item.max;
 
 				if (new_quantity != old_quantity)
 				{
