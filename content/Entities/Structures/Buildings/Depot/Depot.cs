@@ -1435,7 +1435,7 @@ namespace TC2.Conquest
 
 			const bool use_item_resupply_chance = true;
 			const bool use_resupply_progress = true;
-			const float resupply_progress_mult = 0.01f;
+			const float resupply_progress_mult = 0.001f;
 
 			ref var location_data = ref location.h_location.GetData();
 			if (location_data.IsNull()) return;
@@ -1462,40 +1462,16 @@ namespace TC2.Conquest
 			var is_stockpile_dirty = false;
 			//App.WriteValue(d_stockpile);
 
-			// var span_items = stockpile_data.items.AsSpan();
-			// for (var i = 0; i < span_items.Length; i++)
-			// {
-			// 	ref var item = ref span_items[i];
-			// 	if (item.IsValid())
-			// 	{
-			// 		if (item.type == Shipment.Item.Type.Resource)
-			// 		{
-			// 			// TODO: have commodity info cached statically in IMaterial for faster lookup
-			// 			ref var material_data = ref item.h_material.GetData();
-			// 			if (material_data.IsNotNull())
-			// 			{
-			// 				ref var commodity = ref material_data.commodity.GetRefOrNull();
-			// 				if (commodity.IsNotNull())
-			// 				{
-			// 					var quantity = item.quantity;
-			// 					var capacity = item.max;
-			// 					var baseline = capacity * stats.market_baseline_mult;
-			// 				}
-			// 			}
-			// 		}
-			// 	}
-			// }
-
 			const float update_seconds = 1.00f;
 			const float refill_seconds = 2.00f;
 
 			static float SaturateScore(float score) => score / (1.00f + score);
 
-			var baseline_fill = stats.market_baseline_mult > 0.00f
-				? stats.market_baseline_mult
-				: 0.15f;
+			//var baseline_fill = stats.market_baseline_mult > 0.00f
+			//	? stats.market_baseline_mult
+			//	: 0.15f;
 
-			baseline_fill = Maths.Clamp(baseline_fill, 0.00f, 0.90f);
+			//baseline_fill = Maths.Clamp(baseline_fill, 0.00f, 0.90f);
 
 			var amount_baseline_mult = 1.00f;
 			//var amount_capacity_mult = 1.00f;
@@ -1608,7 +1584,6 @@ namespace TC2.Conquest
 				{
 					quantity_decay = score_total_scaled.Abs();
 				}
-
 
 				var target_quantity = score_total_scaled;
 				var old_quantity = item.quantity;
@@ -2065,9 +2040,11 @@ namespace TC2.Conquest
 										depot: in this.depot,
 										h_stockpile: h_stockpile);
 
-									var (total_cost, total_cost_max) = GetTotalStockpileCost(h_stockpile);
+									GUI.SeparatorThick();
 
-									GUI.TextShaded($"{total_cost:N0}/{total_cost_max:N0} Đk");
+									//var (total_cost, total_cost_max) = GetTotalStockpileCost(h_stockpile);
+
+									//GUI.TextShaded($"{total_cost:N0}/{total_cost_max:N0} Đk");
 
 									//static (double total_cost, double total_cost_max) GetTotalStockpileCost(IStockpile.Handle h_stockpile)
 									//{
@@ -2097,6 +2074,37 @@ namespace TC2.Conquest
 
 									using (var group = GUI.Group.New(size: GUI.Rm))
 									{
+										if (stockpile_data.IsNotNull())
+										{
+											if (stockpile_data.h_location)
+											{
+												var ent_location_g = stockpile_data.h_location.GetGlobalEntity();
+												if (ent_location_g.IsAlive())
+												{
+													ref var economy = ref ent_location_g.GetComponent<Economy.Data>();
+													if (economy.IsNotNull())
+													{
+														GUI.DrawHorizontalGauge(economy.resupply_progress, 1.00f, size: new(GUI.RmX * 0.50f, 24), color: GUI.font_color_yellow_b);
+														if (GUI.IsItemHovered())
+														{
+															using (var tooltip = GUI.Tooltip.New(size: new(200, 0)))
+															{
+																GUI.LabelShaded("Economy Progress:"u8, economy.resupply_progress, format: "P2", font_a: GUI.Font.Superstar, size_a: 16);
+															}
+														}
+															//GUI.TextShaded(economy.resupply_progress);
+													}
+												}
+											}
+										}
+
+										var (total_cost, total_cost_max) = GetTotalStockpileCost(h_stockpile);
+
+										using (var group_info = GUI.Group.New(size: GUI.Rm, padding: new(4)))
+										{
+											GUI.TextShaded($"{total_cost:N0}/{total_cost_max:N0} Đk");
+										}
+
 										if (false && Client.HasDebugAuthority())
 										{
 											ts_elapsed = ts.GetMilliseconds();
