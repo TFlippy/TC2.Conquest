@@ -638,6 +638,11 @@ namespace TC2.Conquest
 			{
 				App.WriteLine("summon");
 
+				ref var conquest = ref World.GetGlobalComponent<Conquest.Gamemode>();
+				Assert.IsNotNull(ref conquest);
+
+				Assert.Check(conquest.flags.HasAny(Conquest.Gamemode.Flags.Enable_Zeppelin));
+
 				ref var coalition_data = ref this.h_coalition.GetData();
 				Assert.IsNotNull(ref coalition_data);
 
@@ -1559,7 +1564,7 @@ namespace TC2.Conquest
 			[Region.Local] public static int? selected_stockpile_item_slot_cached;
 			[Region.Local] public static int selected_stockpile_item_amount_cached;
 
-			[Region.Local] public static int selected_tab_index_cached = 1;
+			public static int selected_tab_index_cached = 1;
 			[Region.Local] public static ICoalition.Handle h_selected_coalition_cached;
 			[Region.Local] public static Vector2 edit_picker_airstrike;
 			[Region.Local] public static Entity edit_ent_picker;
@@ -1578,6 +1583,9 @@ namespace TC2.Conquest
 					if (window.show)
 					{
 						ref var region_common = ref this.ent_depot.GetRegionCommon();
+
+						ref var conquest = ref World.GetGlobalComponent<Conquest.Gamemode>();
+
 						var h_character_client = Client.GetCharacterHandle();
 
 						var h_location_depot = this.ent_depot.GetLocationHandle();
@@ -1599,6 +1607,7 @@ namespace TC2.Conquest
 						if (!h_coalition) h_coalition = h_selected_coalition_cached;
 
 						ref var coalition_data = ref h_coalition.GetData();
+
 
 						//var h_catalogue = ICatalogue.Handle.None;
 						//if (coalition_data.IsNotNull()) h_catalogue = coalition_data.h_catalogue;
@@ -1900,7 +1909,7 @@ namespace TC2.Conquest
 
 								GUI.DrawTab3(text: "Zeppelin"u8, size: new(0, GUI.RmY),
 									index: 2, selected_index: ref selected_tab_index, inner: true,
-									enabled: this.depot.h_coalition && h_selected_coalition_cached == this.depot.h_coalition);
+									enabled: conquest.flags.HasAny(Conquest.Gamemode.Flags.Enable_Zeppelin) && this.depot.h_coalition && h_selected_coalition_cached == this.depot.h_coalition);
 							}
 
 							//if (this.depot.h_coalition && h_selected_coalition_cached == this.depot.h_coalition) selected_tab_index_cached = selected_tab_index;
@@ -2052,7 +2061,7 @@ namespace TC2.Conquest
 
 								case 2:
 								{
-									if (GUI.DrawButton("Summon Zeppelin"u8, size: new(168, 40), error: !h_coalition, color: GUI.font_color_orange, font_size: 20))
+									if (GUI.DrawButton("Summon Zeppelin"u8, size: new(168, 40), error: !h_coalition || conquest.flags.HasNone(Conquest.Gamemode.Flags.Enable_Zeppelin), color: GUI.font_color_orange, font_size: 20))
 									{
 										var rpc = new Depot.DEV_SummonZeppelinRPC
 										{

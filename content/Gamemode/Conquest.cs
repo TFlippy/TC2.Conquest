@@ -18,6 +18,8 @@ namespace TC2.Conquest
 
 				Active = 1 << 0,
 				Paused = 1 << 1,
+
+				Enable_Zeppelin = 1 << 8,
 			}
 
 			//public float elapsed;
