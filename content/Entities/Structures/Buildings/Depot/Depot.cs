@@ -1079,6 +1079,9 @@ namespace TC2.Conquest
 						//amount_capacity_mult *= Maths.Lerp(Maths.Max(stats.economy, stats.exploitability), stats.;
 					}
 
+					amount_capacity_mult *= Constants.Economy.market_capacity_mult;
+					amount_initial_mult *= Constants.Economy.market_initial_stock_modifier;
+
 					//if (location_data.IsNotNull())
 					//{
 					//	ref var statistics = ref location_data.statistics;
@@ -1419,26 +1422,33 @@ namespace TC2.Conquest
 
 #if SERVER
 		[Shitcode, WIP, Ugly]
-		[ISystem.PostUpdate.C(ISystem.Mode.Single, ISystem.Scope.Global, interval: 5.00f)]
+		[ISystem.PostUpdate.C(ISystem.Mode.Single, ISystem.Scope.Global, interval: 2.00f)]
 		public static void OnUpdateEconomy(ISystem.Info.Global info, ref Region.Data.Global region_global, ref XorRandom random, Entity ent_economy,
 		[Source.Owned] ref Stockpile.Data stockpile, [Source.Owned] ref Location.Data location, [Source.Global] ref World.Global world,
-		[Source.Owned] ref Economy.Data economy, [Source.Owned] in Transform.Data transform,
-		[Source.Owned, Optional] in Faction.Data faction, [Source.Owned, Optional] in Company.Data company)
+		[Source.Owned] ref Economy.Data economy, [Source.Owned] ref Economy.State economy_state, [Source.Owned] in Transform.Data transform)
+		/*[Source.Owned, Optional] in Faction.Data faction, [Source.Owned, Optional] in Company.Data company)*/
 		{
 			const bool use_item_resupply_chance = true;
 			const bool use_resupply_progress = true;
-			const float resupply_progress_mult = 0.001f;
+			const float resupply_progress_mult = 0.0003f;
 
 			ref var location_data = ref location.h_location.GetData();
 			if (location_data.IsNull()) return;
 
 			if (use_resupply_progress)
 			{
-				// TODO: temporary, just for testing
-				economy.resupply_progress += random.NextFloat01(Maths.Avg(location_data.statistics.economy, location_data.statistics.industrialization) * location_data.statistics.colonization) * info.DeltaTime * world.speed * resupply_progress_mult;
-				if (economy.resupply_progress < 1.00f)
+				// TODO: temporary, will rework this eventualy
+				var resupply_progress_add = random.NextFloatExtra(0.22f, Maths.Avg(location_data.statistics.economy, location_data.statistics.industrialization) * location_data.statistics.colonization * 0.50f);
+				resupply_progress_add *= world.speed;
+				resupply_progress_add *= info.DeltaTime;
+				resupply_progress_add *= Constants.Economy.market_progress_mult; // TODO: make this skip the market resupply if zero or lower, since it effectively disables it
+				resupply_progress_add *= resupply_progress_mult; // keep this last, so there's less precision lost in multiplication of low numbers
+
+				// TODO: probably separate this into consumption, production, trading and other events 
+				economy_state.resupply_progress += resupply_progress_add;
+				if (economy_state.resupply_progress < 1.00f)
 				{
-					economy.Sync(ent_economy);
+					economy_state.Sync(ent_economy);
 					return;
 				}
 			}
@@ -1446,20 +1456,21 @@ namespace TC2.Conquest
 			ref var stockpile_data = ref stockpile.h_stockpile.GetData(out var d_stockpile);
 			if (stockpile_data.IsNull()) return;
 
+
+			////economy.resupply_progress = 0.00f;
+			////(economy.total_market_worth, economy.total_market_worth_max) = Depot.GetTotalStockpileCost(stockpile.h_stockpile);
+
+			////App.WriteValue(d_stockpile);
+
+			//static float SaturateScore(float score) => score / (1.00f + score);
+
 			var stats = location_data.statistics; // not as by-ref since it's being accessed here frequently
-
-			economy.resupply_progress = 0.00f;
-			(economy.total_market_worth, economy.total_market_worth_max) = Depot.GetTotalStockpileCost(stockpile.h_stockpile);
-
-			var is_stockpile_dirty = false;
-			//App.WriteValue(d_stockpile);
-
-			static float SaturateScore(float score) => score / (1.00f + score);
-
 			var amount_baseline_mult = 1.00f;
 			amount_baseline_mult *= Maths.Avg(Maths.Max(stats.colonization, stats.industrialization), Maths.Max(Maths.Avg(stats.profitability, stats.wealth), stats.economy));
 			amount_baseline_mult.LerpFMARef(1.00f, Maths.Avg(stats.industrialization, stats.urbanization) * stats.economy);
 			if (stats.market_baseline_mult > 0.00f) amount_baseline_mult *= stats.market_baseline_mult;
+
+			var is_stockpile_dirty = false;
 
 			var items = stockpile_data.items.AsSpan();
 			for (var i = 0; i < items.Length; i++)
@@ -1480,27 +1491,32 @@ namespace TC2.Conquest
 				var availability_modifier = Maths.Avg(commodity.availability, amount_baseline_mult);
 
 				//if (!random.NextBool(Maths.Avg(availability_modifier, stats.economy))) continue;
-				if (use_item_resupply_chance && !random.NextBool(0.10f + (stats.economy * 0.20f))) continue; // TODO: cache the added chance outside the loop
+
+				// TODO: cache the added chance outside the loop
+				// TODO: also, this currently doesn't make much sense if you think about it
+				if (use_item_resupply_chance && !random.NextBool(0.25f + Constants.Economy.market_drift_chance_offset + (Maths.Max(stats.exploitability * 0.55f, stats.economy * 0.70f)))) continue;
 
 				var target_fill = availability_modifier; 
 				var score_total = CalculateCommodityScore(commodity: ref commodity, location_data: ref location_data, stats: in stats, availability_modifier: availability_modifier);
 
-				var filled_ratio = Maths.Normalize01(item.quantity, item.max);
+				//var filled_ratio = Maths.Normalize01(item.quantity, item.max);
 
-				var score_total_scaled = (score_total * Maths.Max(material.quantity_max, item.max)).Snap(1);
-				var quantity_decay = 0.00f;
+				var score_total_scaled = ((score_total + Constants.Economy.market_baseline_offset) * Maths.Max(material.quantity_max, item.max)).Snap(1);
+				//var quantity_decay = 0.00f;
 				var refill_rate_mult_base = commodity.market_refill_rate_mult.ElseIfZero(0.10f);
 
-				if (score_total_scaled < 0.00f) // location's own production can't keep up, so it's always undersupplied and there's overall high demand
-				{
-					quantity_decay = score_total_scaled.Abs();
-				}
+				//if (score_total_scaled < 0.00f) // location's own production can't keep up, so it's always undersupplied and there's overall high demand
+				//{
+				//	quantity_decay = score_total_scaled.Abs();
+				//}
 
 				var target_quantity = score_total_scaled;
+				var quantity_randomized = (random.NextFloat(0.40f * Constants.Economy.market_variance_mult) * ((item.max) / (1.00f + (commodity.market_price * 0.01f))));
 				var old_quantity = item.quantity;
 
 				// this can actually overshoot, but let's leave it like this - it's funny
-				var new_quantity = Maths.MoveTowards(old_quantity, target_quantity, (((random.NextFloat01(material.quantity_max * Maths.Avg(refill_rate_mult_base, stats.industrialization)) + quantity_decay) * stats.economy)).Snap(1)).Snap(1);
+				//var new_quantity = Maths.MoveTowards(old_quantity, target_quantity, (((random.NextFloat01(material.quantity_max * Maths.Avg(refill_rate_mult_base, stats.industrialization)) + quantity_decay) * stats.economy)).Snap(1) + quantity_extra).Snap(1).WithUnsignedZero();
+				var new_quantity = Maths.MoveTowards(old_quantity, target_quantity, (((random.NextFloat01(material.quantity_max * Maths.Avg(refill_rate_mult_base, stats.industrialization))) * stats.economy)).Snap(1) + quantity_randomized).Snap(1).WithUnsignedZero();
 
 				if (new_quantity != old_quantity)
 				{
@@ -1514,6 +1530,11 @@ namespace TC2.Conquest
 				d_stockpile.Sync(register: false);
 			}
 
+			economy_state.resupply_progress = 0.00f;
+			economy_state.Sync(ent_economy);
+
+			economy.total_market_worth_history.PushLeft(economy.market_worth);
+			(economy.market_worth, economy.market_worth_max) = Depot.GetTotalStockpileCost(stockpile.h_stockpile);
 			economy.Sync(ent_economy);
 		}
 #endif
@@ -1975,15 +1996,16 @@ namespace TC2.Conquest
 												var ent_location_g = stockpile_data.h_location.GetGlobalEntity();
 												if (ent_location_g.IsAlive())
 												{
-													ref var economy = ref ent_location_g.GetComponent<Economy.Data>();
-													if (economy.IsNotNull())
+													//ref var economy = ref ent_location_g.GetComponent<Economy.Data>();
+													ref var economy_state = ref ent_location_g.GetComponent<Economy.State>();
+													if (/*economy.IsNotNull() && */economy_state.IsNotNull())
 													{
-														GUI.DrawHorizontalGauge(economy.resupply_progress, 1.00f, size: new(GUI.RmX * 0.50f, 24), color: GUI.font_color_yellow_b);
+														GUI.DrawHorizontalGauge(economy_state.resupply_progress, 1.00f, size: new(GUI.RmX * 0.50f, 24), color: GUI.font_color_yellow_b);
 														if (GUI.IsItemHovered())
 														{
 															using (var tooltip = GUI.Tooltip.New(size: new(200, 0)))
 															{
-																GUI.LabelShaded("Economy Progress:"u8, economy.resupply_progress, format: "P2", font_a: GUI.Font.Superstar, size_a: 16);
+																GUI.LabelShaded("Resupply Progress:"u8, economy_state.resupply_progress, format: "P2", font_a: GUI.Font.Superstar, size_a: 16);
 															}
 														}
 															//GUI.TextShaded(economy.resupply_progress);
