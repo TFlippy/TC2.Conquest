@@ -526,16 +526,16 @@ namespace TC2.Conquest
 		}
 #endif
 
-		[ISystem.Manual(ISystem.Mode.Single, ISystem.Scope.Region | ISystem.Scope.Global)]
-		public static void ManualSystemTest(ISystem.Info.Common info, ref Region.Data.Common region, Entity entity, [ISystem.Parameter] ref SpawnInfo arg,
-		[Source.Owned] ref Storage.Data storage, [Source.Owned] in Transform.Data transform, [Source.Owned, Optional] in Faction.Data faction)
-		{
-			App.WriteLine($"ManualSystemTest: {entity}; storage: {storage.flags}; pos: {transform.position}; faction: {faction.id}", App.Color.Green);
-			if (arg.IsNotNull())
-			{
-				App.WriteLine($"- faction: {arg.h_faction}; pos: {arg.pos}", color: App.Color.DarkGreen);
-			}
-		}
+		//[ISystem.Manual(ISystem.Mode.Single, ISystem.Scope.Region | ISystem.Scope.Global)]
+		//public static void ManualSystemTest(ISystem.Info.Common info, ref Region.Data.Common region, Entity entity, [ISystem.Parameter] ref SpawnInfo arg,
+		//[Source.Owned] ref Storage.Data storage, [Source.Owned] in Transform.Data transform, [Source.Owned, Optional] in Faction.Data faction)
+		//{
+		//	App.WriteLine($"ManualSystemTest: {entity}; storage: {storage.flags}; pos: {transform.position}; faction: {faction.id}", App.Color.Green);
+		//	if (arg.IsNotNull())
+		//	{
+		//		App.WriteLine($"- faction: {arg.h_faction}; pos: {arg.pos}", color: App.Color.DarkGreen);
+		//	}
+		//}
 
 		public ref struct FetchNearestSpawnArgs
 		{
@@ -543,6 +543,9 @@ namespace TC2.Conquest
 			public enum Flags: byte
 			{
 				None = 0,
+
+				Visible_Only = 1 << 0,
+				Selectable_Only = 1 << 1,
 			}
 
 			public enum SearchType: byte
@@ -588,55 +591,60 @@ namespace TC2.Conquest
 			if (args.IsNotNull())
 			{
 				//App.WriteLine($"{entity} vs {args.ent_selected_spawn}; {args.nearest_dist_sq}; {args.spawn_info.ent_spawn}");
-				if (entity != args.ent_selected_spawn && spawn.IsVisibleToFaction(h_faction: args.h_faction, h_faction_spawn: faction.id))
+				if (entity == args.ent_selected_spawn) return;
+
+				//// TODO: probably move this after distance check, since these functions are quite expensive
+				//if (args.flags.HasAny(FetchNearestSpawnArgs.Flags.Only_Visible) && !spawn.IsVisibleToFaction(h_faction: args.h_faction, h_faction_spawn: faction.id)) return;
+				//if (args.flags.HasAny(FetchNearestSpawnArgs.Flags.Only_Selectable) && !spawn.IsSelectableByFaction(h_faction: args.h_faction, h_faction_spawn: faction.id, has_characters: dormitory.GetPlayableCharacterSpan().Any(), is_visible: true)) return;
+
+				var pos = (Vec2f)transform.position;
+				//App.WriteLine($"- {pos} vs {args.pos_pivot}");
+
+				//float dist;
+				switch (args.search_type)
 				{
-					var pos = (Vec2f)transform.position;
-					//App.WriteLine($"- {pos} vs {args.pos_pivot}");
-
-					float dist;
-					switch (args.search_type)
+					default:
+					case FetchNearestSpawnArgs.SearchType.Nearest:
 					{
-						default:
-						case FetchNearestSpawnArgs.SearchType.Nearest:
-						{
-							//dist = Maths.GetDistanceSq(pos, args.pos_pivot);
-						}
-						break;
-
-						case FetchNearestSpawnArgs.SearchType.Left:
-						{
-							if (pos.x > args.pos_pivot.x) return;
-							//dist = Maths.GetDistanceSq(pos, args.pos_pivot);
-						}
-						break;
-
-						case FetchNearestSpawnArgs.SearchType.Right:
-						{
-							if (pos.x < args.pos_pivot.x) return;
-							//dist = Maths.GetDistanceSq(pos, args.pos_pivot);
-						}
-						break;
+						//dist = Maths.GetDistanceSq(pos, args.pos_pivot);
 					}
+					break;
 
-					//App.WriteLine($"- {pos} vs {args.pos_pivot}");
-
-
-					dist = Maths.GetDistanceSq(pos, args.pos_pivot);
-					if (dist < args.nearest_dist_sq)
+					case FetchNearestSpawnArgs.SearchType.Left:
 					{
-						//App.WriteLine(entity.GetFullName());
-
-						args.nearest_dist_sq = dist;
-						args.spawn_info = new SpawnInfo()
-						{
-							ent_spawn = entity,
-							pos = pos,
-
-							flags = SpawnInfo.Flags.None,
-							h_faction = faction.id,
-						};
+						if (pos.x > args.pos_pivot.x) return;
+						//dist = Maths.GetDistanceSq(pos, args.pos_pivot);
 					}
+					break;
+
+					case FetchNearestSpawnArgs.SearchType.Right:
+					{
+						if (pos.x < args.pos_pivot.x) return;
+						//dist = Maths.GetDistanceSq(pos, args.pos_pivot);
+					}
+					break;
 				}
+
+				//App.WriteLine($"- {pos} vs {args.pos_pivot}");
+
+
+				var dist = Maths.GetDistanceSq(pos, args.pos_pivot);
+				if (dist >= args.nearest_dist_sq) return;
+
+				if (args.flags.HasAny(FetchNearestSpawnArgs.Flags.Visible_Only) && !spawn.IsVisibleToFaction(h_faction: args.h_faction, h_faction_spawn: faction.id)) return;
+				if (args.flags.HasAny(FetchNearestSpawnArgs.Flags.Selectable_Only) && !spawn.IsSelectableByFaction(h_faction: args.h_faction, h_faction_spawn: faction.id, has_characters: dormitory.GetPlayableCharacterSpan().Any(), is_visible: true)) return;
+
+				//App.WriteLine(entity.GetFullName());
+
+				args.nearest_dist_sq = dist;
+				args.spawn_info = new SpawnInfo
+				{
+					ent_spawn = entity,
+					pos = pos,
+
+					flags = SpawnInfo.Flags.None,
+					h_faction = faction.id,
+				};
 			}
 			else
 			{
@@ -644,22 +652,23 @@ namespace TC2.Conquest
 			}
 		}
 
-		[ISystem.Manual(ISystem.Mode.Single, ISystem.Scope.Region | ISystem.Scope.Global)]
-		public static void FetchSpawns(ISystem.Info.Common info, ref Region.Data.Common region, Entity entity, [ISystem.Parameter] ref SpanList<SpawnInfo> arg,
-		[Source.Owned] in Spawn.Data spawn, [Source.Owned] in Transform.Data transform,
-		[Source.Owned, Optional(true)] ref Dormitory.Data dormitory, [Source.Owned, Optional] in Faction.Data faction)
-		{
-			if (arg.IsNotNull())
-			{
+		//[Unused, WIP]
+		//[ISystem.Manual(ISystem.Mode.Single, ISystem.Scope.Region | ISystem.Scope.Global)]
+		//public static void FetchSpawns(ISystem.Info.Common info, ref Region.Data.Common region, Entity entity, [ISystem.Parameter] ref SpanList<SpawnInfo> arg,
+		//[Source.Owned] in Spawn.Data spawn, [Source.Owned] in Transform.Data transform,
+		//[Source.Owned, Optional(true)] ref Dormitory.Data dormitory, [Source.Owned, Optional] in Faction.Data faction)
+		//{
+		//	if (arg.IsNotNull())
+		//	{
 
-			}
-			else
-			{
-				info.SetInterrupted(entity);
-			}
-		}
+		//	}
+		//	else
+		//	{
+		//		info.SetInterrupted(entity);
+		//	}
+		//}
 
-		public struct SpawnInfo()
+		public struct SpawnInfo
 		{
 			[Flags]
 			public enum Flags: uint
@@ -676,11 +685,36 @@ namespace TC2.Conquest
 			public Vec2f pos;
 
 			public SpawnInfo.Flags flags;
-
 			public IFaction.Handle h_faction;
-
 		}
 
+		[ISystem.Add(ISystem.Mode.Single, ISystem.Scope.Region), HasTag("initialized", true, Source.Modifier.Owned)/*, HasTag("local", true, Source.Modifier.Owned)*/]
+		public static void OnAddRespawn(ref Region.Data region, Entity ent_player,
+		[Source.Owned] ref Respawn.Data respawn, [Source.Owned] ref Player.Data player)
+		{
+#if CLIENT
+			App.WriteValue(nameof(OnAddRespawn), (region.GetID(), ent_player, player.faction_id, player.h_character, respawn.ent_selected_spawn, player.ent_controlled, player.ent_followed, Client.IsRegionReady(), Client.IsLoadingRegion()), color: App.Color.Magenta);
+#else
+			App.WriteValue(nameof(OnAddRespawn), (region.GetID(), ent_player, player.faction_id, player.h_character, respawn.ent_selected_spawn, player.ent_controlled, player.ent_followed), color: App.Color.Magenta);
+
+			if (respawn.flags.HasNone(Respawn.Data.Flags.Initialized))
+			{
+				respawn.flags.AddFlag(Respawn.Data.Flags.Initialized);
+
+				scoped var args = new FetchNearestSpawnArgs(ent_selected_spawn: respawn.ent_selected_spawn, pos_pivot: region.GetTerrainRect().GetPosition(),
+					h_faction: player.faction_id, h_character: player.h_character,
+					search_type: FetchNearestSpawnArgs.SearchType.Nearest,
+					flags: FetchNearestSpawnArgs.Flags.Visible_Only | FetchNearestSpawnArgs.Flags.Selectable_Only);
+
+				var ret = region.RunSystem(Conquest.FetchNearestSpawn, ref args);
+				if (args.spawn_info.ent_spawn)
+				{
+					respawn.ent_selected_spawn = args.spawn_info.ent_spawn;
+					respawn.Sync(ent_player);
+				}
+			}
+#endif
+		}
 
 #if CLIENT
 		[Shitcode]
@@ -713,8 +747,18 @@ namespace TC2.Conquest
 
 			//public static PinnedList<SpawnInfo> list_spawn_infos = new PinnedList<SpawnInfo>(32);
 
+			[Shitcode]
 			public void Draw()
 			{
+				if (Client.IsLoadingRegion()) return;
+				if (!Client.IsRegionReady()) return;
+
+				ref var region = ref this.ent_respawn.GetRegion();
+				if (region.IsNull()) return;
+
+				ref var player = ref Client.GetPlayerData(out var player_asset);
+				if (player.IsNull()) return;
+
 				var h_faction = this.h_faction;
 				Vec2f map_frame_size_raw;
 
@@ -740,40 +784,63 @@ namespace TC2.Conquest
 						var pos_interaction = pos + new Vector2(0.00f, 144.00f);
 						Interactable.SetCanvasPosition(pos: pos_interaction, pivot: new(0.50f, 0.00f));
 
-						ref var region = ref this.ent_respawn.GetRegion();
-						ref var player = ref Client.GetPlayerData(out var player_asset);
+						//ref var region = ref this.ent_respawn.GetRegion();
+						//ref var player = ref Client.GetPlayerData(out var player_asset);
 
 						var h_character_current = Client.GetCharacterHandle();
 
 						//var random = XorRandom.New(true);
 						var pos_camera = (Vec2f)Camera.position;
-
 						var spawn_info_current = selected_spawn_info_cached;
-						if (spawn_info_current.ent_spawn.TrySet(this.respawn.ent_selected_spawn))
-						{
-							//Interactable.Open(spawn_info_current.ent_spawn);
-							//App.WriteLine("open");
-							//spawn_info_current.ent_spawn = this.respawn.ent_selected_spawn;
-						}
 
-						if (spawn_info_current.ent_spawn.IsAlive())
-						{
+						//// TODO: crappy workaround, have it set serverside when player loads the region
+						//if (!RespawnGUI.is_initialized)
+						//{
+						//	if (!spawn_info_current.ent_spawn.IsAlive())
+						//	{
+						//		scoped var args = new FetchNearestSpawnArgs(ent_selected_spawn: spawn_info_current.ent_spawn, pos_pivot: region.GetTerrainRect().GetPosition(),
+						//				h_faction: h_faction, h_character: h_character_current,
+						//				search_type: FetchNearestSpawnArgs.SearchType.Nearest,
+						//				flags: FetchNearestSpawnArgs.Flags.None);
 
-						}
+						//		var ret = region.RunSystem(Conquest.FetchNearestSpawn, ref args);
+						//		if (args.spawn_info.ent_spawn)
+						//		{
+						//			selected_spawn_info_cached = spawn_info_current = args.spawn_info;
 
-						if (spawn_info_current.ent_spawn == 0)
+						//			var rpc = new RespawnExt.SetSpawnRPC
+						//			{
+						//				ent_spawn = args.spawn_info.ent_spawn
+						//			};
+						//			rpc.Send(this.ent_respawn);
+						//		}
+						//	}
+
+						//	RespawnGUI.is_initialized = true;
+						//}
+						//else
+
+						// TODO: shitcode
 						{
-							spawn_info_current.ent_spawn = this.respawn.ent_selected_spawn;
-							spawn_info_current.pos = pos_camera;
-							//Interactable.Open(spawn_info_current.ent_spawn);
+							if (spawn_info_current.ent_spawn.TrySet(this.respawn.ent_selected_spawn))
+							{
+								//Interactable.Open(spawn_info_current.ent_spawn);
+								//App.WriteLine("open");
+								//spawn_info_current.ent_spawn = this.respawn.ent_selected_spawn;
+							}
+
+							if (spawn_info_current.ent_spawn == 0)
+							{
+								spawn_info_current.ent_spawn = this.respawn.ent_selected_spawn;
+								spawn_info_current.pos = pos_camera;
+								//Interactable.Open(spawn_info_current.ent_spawn);
+							}
 						}
 
 						GUI.DrawWindowBackground(GUI.tex_window_menu, padding: new Vector4(8, 8, 8, 8));
 
 						using (GUI.Group.New(size: GUI.Rm, padding: new(8)))
 						{
-
-
 							{
 								using (var group = GUI.Group.New(size: new(GUI.RmX, 80), padding: new(4)))
 								using (GUI.Wrap.Push(GUI.RmX))
@@ -799,6 +866,7 @@ namespace TC2.Conquest
 											{
 												//ISystem.Info info, Entity entity, [Source.Owned] in Minimap.Marker.Data marker, [Source.Owned] in Transform.Data transform, [Source.Owned, Optional] in Faction.Data faction, [Source.Owned, Optional] in Nameable.Data nameable
 
+												// TODO: inefficient
 												foreach (ref var row in region.IterateQuery<Minimap.GetMarkersQuery>())
 												{
 													var selected = row.Entity == spawn_info_current.ent_spawn;
@@ -816,7 +884,9 @@ namespace TC2.Conquest
 
 													//var ok = false;
 
-													row.Run((ISystem.Info info, Entity entity, [Source.Owned] in Minimap.Marker.Data marker, [Source.Owned] in Transform.Data transform, [Source.Owned, Optional] in Faction.Data faction, [Source.Owned, Optional] in Nameable.Data nameable) =>
+													row.Run((ISystem.Info info, Entity entity, 
+													[Source.Owned] in Minimap.Marker.Data marker, [Source.Owned] in Transform.Data transform, 
+													[Source.Owned, Optional] in Faction.Data faction, [Source.Owned, Optional] in Nameable.Data nameable) =>
 													{
 														transform_copy = transform;
 														//nameable_copy = nameable;
@@ -839,7 +909,7 @@ namespace TC2.Conquest
 																if (dormitory.IsNotNull())
 																{
 																	//has_characters = dormitory.HasSpawnableCharacters(h_faction: faction_id_tmp, h_faction_spawn: faction.id, h_player: player_asset, spawn_flags: spawn.flags);
-																	has_characters = dormitory.HasPlayableCharacters(h_faction: faction_id_tmp, h_faction_spawn: faction.id, 
+																	has_characters = dormitory.HasPlayableCharacters(h_faction: faction_id_tmp, h_faction_spawn: faction.id,
 																		h_player: player_asset, spawn_flags: spawn.flags);
 
 																	//var dormitory_characters = dormitory.GetCharacterSpan(); //.characters.Slice(dormitory.characters_capacity);
@@ -851,9 +921,9 @@ namespace TC2.Conquest
 																	//}
 																}
 
-																is_selectable = !h_character_current && spawn.IsSelectableByFaction(h_faction: faction_id_tmp, 
-																	h_faction_spawn: faction.id, 
-																	has_characters: has_characters, 
+																is_selectable = !h_character_current && spawn.IsSelectableByFaction(h_faction: faction_id_tmp,
+																	h_faction_spawn: faction.id,
+																	has_characters: has_characters,
 																	is_visible: is_visible); // has_characters || faction.id == faction_id_tmp || (faction.id == 0 && spawn.flags.HasAny(Spawn.Flags.Public));
 															}
 															//else if (spawn.flags.HasAny(Spawn.Flags.Public))
@@ -867,9 +937,9 @@ namespace TC2.Conquest
 													if (is_visible)
 													{
 														var alpha = has_characters & is_selectable ? 1.00f : 0.50f;
-														using (var node = map.DrawNode(sprite: marker_copy.sprite, 
-														world_position: transform_copy.GetInterpolatedPosition() + new Vector2(0, -3), 
-														color: (selected ? Color32BGRA.White : color).WithAlphaMult(alpha), 
+														using (var node = map.DrawNode(sprite: marker_copy.sprite,
+														world_position: transform_copy.GetInterpolatedPosition() + new Vector2(0, -3),
+														color: (selected ? Color32BGRA.White : color).WithAlphaMult(alpha),
 														color_hovered: selected ? Color32BGRA.White : Color32BGRA.Lerp(color, Color32BGRA.White, 0.50f).WithAlphaMult(alpha)))
 														{
 															//GUI.DrawTextCentered(nameable_copy.name, node.rect.GetPosition() + new Vector2(16, 0), piv layer: GUI.Layer.Window, font: GUI.Font.Superstar, size: 16);
@@ -882,7 +952,7 @@ namespace TC2.Conquest
 
 																	if (GUI.GetMouse().GetKeyDown(Mouse.Key.Left))
 																	{
-																		var rpc = new RespawnExt.SetSpawnRPC()
+																		var rpc = new RespawnExt.SetSpawnRPC
 																		{
 																			ent_spawn = row.Entity
 																		};
@@ -910,7 +980,6 @@ namespace TC2.Conquest
 
 							GUI.SeparatorThick();
 
-
 							using (var group_top = GUI.Group.New(size: new(GUI.RmX, 48)))
 							{
 								var rm = new Vec2f(GUI.Rm);
@@ -921,14 +990,14 @@ namespace TC2.Conquest
 									scoped var args = new FetchNearestSpawnArgs(ent_selected_spawn: this.respawn.ent_selected_spawn, pos_pivot: pos_camera,
 									h_faction: h_faction, h_character: h_character_current,
 									search_type: FetchNearestSpawnArgs.SearchType.Left,
-									flags: FetchNearestSpawnArgs.Flags.None);
+									flags: FetchNearestSpawnArgs.Flags.Visible_Only | FetchNearestSpawnArgs.Flags.Selectable_Only);
 
 									var ret = region.RunSystem(Conquest.FetchNearestSpawn, ref args);
 									if (args.spawn_info.ent_spawn)
 									{
 										selected_spawn_info_cached = args.spawn_info;
 
-										var rpc = new RespawnExt.SetSpawnRPC()
+										var rpc = new RespawnExt.SetSpawnRPC
 										{
 											ent_spawn = args.spawn_info.ent_spawn
 										};
@@ -955,14 +1024,14 @@ namespace TC2.Conquest
 									scoped var args = new FetchNearestSpawnArgs(ent_selected_spawn: this.respawn.ent_selected_spawn, pos_pivot: pos_camera,
 									h_faction: h_faction, h_character: h_character_current,
 									search_type: FetchNearestSpawnArgs.SearchType.Right,
-									flags: FetchNearestSpawnArgs.Flags.None);
+									flags: FetchNearestSpawnArgs.Flags.Visible_Only | FetchNearestSpawnArgs.Flags.Selectable_Only);
 
 									var ret = region.RunSystem(Conquest.FetchNearestSpawn, ref args);
 									if (args.spawn_info.ent_spawn)
 									{
 										selected_spawn_info_cached = args.spawn_info;
 
-										var rpc = new RespawnExt.SetSpawnRPC()
+										var rpc = new RespawnExt.SetSpawnRPC
 										{
 											ent_spawn = args.spawn_info.ent_spawn
 										};
@@ -996,7 +1065,7 @@ namespace TC2.Conquest
 		[ISystem.PreUpdate.D(ISystem.Mode.Single, ISystem.Scope.Region, flags: ISystem.Flags.Unchecked, order: -55)]
 		public static void UpdateRespawn([Source.Owned] in Respawn.Data respawn, [Source.Owned] in Player.Data player)
 		{
-			if (!WorldMap.IsOpen && !player.h_character && (player.flags.HasNone(Player.Flags.Editor) | Editor.show_respawn_menu) && respawn.ent_selected_spawn.IsAlive())
+			if (!WorldMap.IsOpen && !player.h_character && (player.flags.HasNone(Player.Flags.Editor) || Editor.show_respawn_menu) && respawn.ent_selected_spawn.IsAlive())
 			{
 				ref var interactable = ref respawn.ent_selected_spawn.GetComponent<Interactable.Data>();
 				if (interactable.IsNotNull())
@@ -1057,16 +1126,18 @@ namespace TC2.Conquest
 			//if (player.IsLocal())
 			{
 				//if (!WorldMap.IsOpen && player.flags.HasNone(Player.Flags.Alive) && !(player.flags.HasAny(Player.Flags.Editor) && !Editor.show_respawn_menu))
-				if ((player.flags.HasNone(Player.Flags.Editor) | Editor.show_respawn_menu) && !WorldMap.IsOpen && !player.ent_controlled.IsAlive())
+				if ((player.flags.HasNone(Player.Flags.Editor) || Editor.show_respawn_menu) && !WorldMap.IsOpen && !player.ent_controlled.IsAlive())
 				{
 					var gui = new RespawnGUI
 					{
-						ent_respawn = entity
+						ent_respawn = entity,
+						respawn = respawn,
+						h_faction = player.faction_id
 					};
 
-					//App.WriteLine(faction.id);
-					gui.respawn = respawn;
-					gui.h_faction = player.faction_id;
+					////App.WriteLine(faction.id);
+					//gui.respawn = respawn;
+					//gui.h_faction = player.faction_id;
 
 					gui.Submit();
 				}

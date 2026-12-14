@@ -23,7 +23,6 @@ namespace TC2.Conquest
 			//public float elapsed;
 			public Conquest.Gamemode.Flags flags;
 
-
 			[Save.NewLine]
 			[Save.Force] public FixedArray32<ImperialDateTime> region_unlock_dates = InitCalendar();
 
@@ -246,6 +245,7 @@ namespace TC2.Conquest
 //		}
 
 #if CLIENT
+		// is this even used?
 		public struct ScoreboardGUI: IGUICommand
 		{
 			//public Player.Data player;
