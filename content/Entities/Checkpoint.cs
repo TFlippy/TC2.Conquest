@@ -20,7 +20,7 @@ namespace TC2.Base.Components
 				ref var region_common = ref rpc.GetRegionCommon();
 				ref var region_global = ref rpc.GetRegionGlobal();
 
-				ref var g_world = ref region_global.GetGlobalComponent<World.Global>();
+				ref var g_world = ref World.GetGlobalComponent<World.Global>();
 
 				var passport_asset = IPassport.Database.Register(character_asset.identifier, index: null, scope: Asset.Scope.World, region_id: 0, flags: Asset.Flags.Recycle);
 				ref var passport_data = ref passport_asset.GetData(out var h_passport);

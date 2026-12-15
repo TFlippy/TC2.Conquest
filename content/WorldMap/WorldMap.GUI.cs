@@ -61,7 +61,7 @@ namespace TC2.Conquest
 		}
 
 		private static ulong last_open_frame;
-		public static bool IsOpen => (App.CurrentFrame - WorldMap.last_open_frame) <= 1;
+		public static bool IsOpen => ((long)App.CurrentFrame - (long)WorldMap.last_open_frame) <= 1;
 
 		public static AABB camera_rect_canvas;
 		public static AABB camera_rect_world;

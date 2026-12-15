@@ -170,6 +170,11 @@
 		}
 		{
 			type: resource
+			h_material: steel.frames
+			quantity: 500.000
+		}
+		{
+			type: resource
 			h_material: steel.rod
 			quantity: 500.000
 		}

@@ -38,8 +38,6 @@ namespace TC2.Conquest
 			[Asset.Ignore] public Entity ent_target;
 			[Asset.Ignore] public Vec2f target_pos_a;
 			[Asset.Ignore] public Vec2f target_pos_b;
-
-
 		}
 
 		public struct ActionRPC: Net.IRPC<Phone.Data>
@@ -68,6 +66,7 @@ namespace TC2.Conquest
 			public float? arg_00;
 
 #if SERVER
+			[Shitcode]
 			public void Invoke(Net.IRPC.Context rpc, ref Phone.Data data)
 			{
 				ref var region_common = ref rpc.GetRegionCommon();
@@ -153,14 +152,14 @@ namespace TC2.Conquest
 #endif
 		}
 
-		[ISystem.Update.B(ISystem.Mode.Single, ISystem.Scope.Region)]
-		public static void OnUpdate(ISystem.Info info, ref Region.Data region, Entity entity,
-		[Source.Owned] ref Phone.Data phone, [Source.Owned] ref Control.Data control,
-		[Source.Owned] ref Transform.Data transform, [Source.Owned] ref Body.Data body,
-		[Source.Owned] in Faction.Data faction)
-		{
+		//[ISystem.Update.B(ISystem.Mode.Single, ISystem.Scope.Region)]
+		//public static void OnUpdate(ISystem.Info info, ref Region.Data region, Entity entity,
+		//[Source.Owned] ref Phone.Data phone, [Source.Owned] ref Control.Data control,
+		//[Source.Owned] ref Transform.Data transform, [Source.Owned] ref Body.Data body,
+		//[Source.Owned] in Faction.Data faction)
+		//{
 
-		}
+		//}
 
 #if CLIENT
 		[Region.Local] public static Vector2 edit_pos_picker;
@@ -1208,6 +1207,8 @@ namespace TC2.Conquest
 
 						selected_item.quantity -= amount_abs_clamped;
 						sync = true;
+
+						Notification.Push(connection: ref rpc.connection, $"Purchased {amount_abs_clamped:0}x {selected_item.GetName()} for {(req.amount * amount_abs_clamped).SnapCeil(req.snapping):0} Đk.", color: Color32BGRA.col_button_yellow, lifetime: 15.00f);
 					}
 					else // character selling to shop
 					{
@@ -1239,12 +1240,14 @@ namespace TC2.Conquest
 
 						selected_item.quantity += amount_abs_clamped;
 						sync = true;
+
+						Notification.Push(connection: ref rpc.connection, $"Sold {amount_abs_clamped:0}x {selected_item.GetName()} for {(prd.amount * amount_abs_clamped).SnapCeil(prd.snapping):0} Đk.", color: Color32BGRA.col_button_yellow, lifetime: 15.00f);
 					}
 
 					if (sync)
 					{
-						Sound.Play(ref rpc.GetRegionCommon(), sound: Shop.snd_buy, world_position: rpc.record.GetPosition(), dist_multiplier: 0.60f, priority: 0.20f);
 						stockpile_asset.Sync();
+						Sound.Play(ref rpc.GetRegionCommon(), sound: Shop.snd_buy, world_position: rpc.record.GetPosition(), dist_multiplier: 0.60f, priority: 0.20f);
 					}
 				}
 			}
