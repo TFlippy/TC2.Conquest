@@ -1,17 +1,19 @@
 ﻿{
-	$version: "0.1.67.1"
+	$version: "0.1.77.0"
 	name: "Colonel"
 	desc:
 		'''
 		TODO: Desc
 		'''
 	
-	money: 2100.000
+	cost: 480.000
+	money: 500.000
+	
+	species: human
+	
 	age: [30.000, 34.000, 36.000, 40.000, 44.000, 48.000, 53.000]
 	genders: male, female
 	gender_ratio: 0.090
-	species: human
-	cost: 480.000
 	flags: selectable, special
 	
 	character_flags: bureaucrat, military, professional, armed, technician, hunter, soldier, sedentary, outdoor, strong, upper_middle_class
@@ -23,8 +25,42 @@
 	service_flags: recruitment, security, mercenary
 	service_flags_optional: training, recruitment, espionage, security, propaganda, mercenary, extortion, sabotage, colonization
 	
-	crime_flags: none
 	crime_flags_optional: murder, embezzlement, slavery, trafficking, bribery, corruption, terrorism, smuggling, forgery, extortion, raiding, pillaging, espionage
+	
+	requirements: []
+	
+	experience:
+	{
+		handguns: 16
+		rifles: 18
+		explosives: 8
+		mining: 6
+		woodcutting: 7
+		construction: 6
+		masonry: 3
+		carpentry: 4
+		engineering: 5
+		blacksmithing: 3
+		arcanology: 6
+		strength: 10
+		dexterity: 12
+		endurance: 14
+		intellect: 9
+		geology: 2
+		metallurgy: 5
+		medicine: 6
+		commerce: 4
+		charisma: 8
+		leadership: 18
+		blades: 9
+		axes: 5
+		clubs: 4
+		alchemistry: 6
+		farming: 3
+		animals: 4
+		scavenging: 5
+		law: 8
+	}
 	
 	conditions:
 	{
@@ -117,104 +153,5 @@
 			max: 0.800
 			weight: 5.000
 		}
-		
-		safety:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		pollution:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		destruction:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		inequality:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		unrest:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		corruption:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		prestige:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		elevation:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-	}
-	
-	requirements: []
-	
-	experience:
-	{
-		handguns: 16
-		rifles: 18
-		explosives: 8
-		mining: 6
-		woodcutting: 7
-		construction: 6
-		masonry: 3
-		carpentry: 4
-		engineering: 5
-		blacksmithing: 3
-		arcanology: 6
-		strength: 10
-		dexterity: 12
-		endurance: 14
-		intellect: 9
-		geology: 2
-		metallurgy: 5
-		medicine: 6
-		commerce: 4
-		charisma: 8
-		leadership: 18
-		blades: 9
-		axes: 5
-		clubs: 4
-		alchemistry: 6
-		farming: 3
-		animals: 4
-		scavenging: 5
-		law: 8
 	}
 }

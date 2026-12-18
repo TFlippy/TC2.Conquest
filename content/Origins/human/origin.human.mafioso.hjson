@@ -1,30 +1,61 @@
 ﻿{
-	$version: "0.1.67.1"
+	$version: "0.1.77.0"
 	name: "Mafioso"
 	desc:
 		'''
 		TODO: Desc
 		'''
 	
-	money: 7500.000
+	cost: 650.000
+	money: 750.000
+	
+	species: human
+	
 	age: [30.000, 32.000, 38.000, 40.000, 43.000, 45.000, 48.000, 56.000, 65.000, 70.000]
 	genders: male, female
 	gender_ratio: 0.090
-	species: human
-	cost: 650.000
 	flags: selectable, special
 	
 	character_flags: criminal, educated, civillian, law, social, commerce, rich, sedentary, evil, politician, thief, murderer, upper_class
 	character_flags_optional: construction, scientist, educated, military, medical, nobility, artisan, farmer, commerce, engineer, alchemist, hunter, culinary, soldier, insane, alcoholic, entertainer, artist, brawler, outdoor, strong, junkie, evil, thief, murderer, terrorist, fanatic, dumb, clumsy, huge
 	
-	industry_flags: none
-	industry_flags_optional: none
-	
-	service_flags: none
-	service_flags_optional: none
-	
 	crime_flags: embezzlement, bribery, corruption, misconduct
 	crime_flags_optional: piracy, theft, murder, embezzlement, drugs, slavery, prostitution, trafficking, vandalism, bribery, corruption, fraud, terrorism, smuggling, forgery, arson, extortion, raiding, pillaging, espionage, tax_evasion, jaywalking, counterfeiting, religion, treason, mutiny, impersonation, dissent, insubordination, misconduct
+	
+	requirements: []
+	
+	experience:
+	{
+		handguns: 9
+		rifles: 5
+		explosives: 4
+		mining: 2
+		woodcutting: 1
+		construction: 5
+		masonry: 1
+		carpentry: 2
+		engineering: 4
+		blacksmithing: 2
+		arcanology: 6
+		strength: 8
+		dexterity: 7
+		endurance: 6
+		intellect: 7
+		geology: 3
+		metallurgy: 3
+		medicine: 6
+		commerce: 9
+		charisma: 11
+		leadership: 12
+		blades: 8
+		axes: 4
+		clubs: 3
+		alchemistry: 6
+		farming: 2
+		animals: 4
+		scavenging: 3
+		law: 12
+	}
 	
 	conditions:
 	{
@@ -117,104 +148,5 @@
 			max: 0.800
 			weight: 5.000
 		}
-		
-		safety:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		pollution:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		destruction:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		inequality:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		unrest:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		corruption:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		prestige:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		elevation:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-	}
-	
-	requirements: []
-	
-	experience:
-	{
-		handguns: 9
-		rifles: 5
-		explosives: 4
-		mining: 2
-		woodcutting: 1
-		construction: 5
-		masonry: 1
-		carpentry: 2
-		engineering: 4
-		blacksmithing: 2
-		arcanology: 6
-		strength: 8
-		dexterity: 7
-		endurance: 6
-		intellect: 7
-		geology: 3
-		metallurgy: 3
-		medicine: 6
-		commerce: 9
-		charisma: 11
-		leadership: 12
-		blades: 8
-		axes: 4
-		clubs: 3
-		alchemistry: 6
-		farming: 2
-		animals: 4
-		scavenging: 3
-		law: 12
 	}
 }

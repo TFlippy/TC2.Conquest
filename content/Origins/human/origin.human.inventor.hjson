@@ -1,30 +1,60 @@
 ﻿{
-	$version: "0.1.67.1"
+	$version: "0.1.77.0"
 	name: "Inventor"
 	desc:
 		'''
 		TODO: Desc
 		'''
 	
-	money: 1070.000
+	cost: 400.000
+	money: 340.000
+	
+	species: human
+	
 	age: [18.000, 22.000, 25.000, 28.000, 31.000, 37.000, 42.000, 60.000, 80.000]
 	genders: male, female
 	gender_ratio: 0.320
-	species: human
-	cost: 400.000
 	flags: selectable, special
 	
 	character_flags: construction, scientist, educated, artisan, civillian, technician, engineer, arcane, middle_class
 	character_flags_optional: slave, criminal, military, medical, nobility, lowlife, miner, alchemist, culinary, insane, alcoholic, nomad, naval, pet, artist, feral, sedentary, brawler, outdoor, strong, junkie, evil, thief, murderer, terrorist, fanatic, clumsy, huge
 	
-	industry_flags: none
-	industry_flags_optional: none
-	
-	service_flags: none
-	service_flags_optional: none
-	
-	crime_flags: none
 	crime_flags_optional: theft, murder, drugs, prostitution, vandalism, bribery, corruption, fraud, terrorism, smuggling, forgery, arson, espionage, tax_evasion, jaywalking, vagrancy, counterfeiting, begging, religion, treason, impersonation, dissent, misconduct
+	
+	requirements: []
+	
+	experience:
+	{
+		handguns: 5
+		rifles: 2
+		explosives: 9
+		mining: 4
+		woodcutting: 1
+		construction: 10
+		masonry: 2
+		carpentry: 6
+		engineering: 13
+		blacksmithing: 9
+		arcanology: 10
+		strength: 6
+		dexterity: 6
+		endurance: 4
+		intellect: 14
+		geology: 3
+		metallurgy: 9
+		medicine: 5
+		commerce: 6
+		charisma: 2
+		leadership: 2
+		blades: 3
+		axes: 2
+		clubs: 5
+		alchemistry: 9
+		farming: 1
+		animals: 1
+		scavenging: 11
+		law: 2
+	}
 	
 	conditions:
 	{
@@ -117,104 +147,5 @@
 			max: 0.800
 			weight: 5.000
 		}
-		
-		safety:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		pollution:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		destruction:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		inequality:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		unrest:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		corruption:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		prestige:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-		
-		elevation:
-		{
-			min: 0.000
-			mid: 0.000
-			max: 0.000
-			weight: 0.000
-		}
-	}
-	
-	requirements: []
-	
-	experience:
-	{
-		handguns: 5
-		rifles: 2
-		explosives: 9
-		mining: 4
-		woodcutting: 1
-		construction: 10
-		masonry: 2
-		carpentry: 6
-		engineering: 13
-		blacksmithing: 9
-		arcanology: 10
-		strength: 6
-		dexterity: 6
-		endurance: 4
-		intellect: 14
-		geology: 3
-		metallurgy: 9
-		medicine: 5
-		commerce: 6
-		charisma: 2
-		leadership: 2
-		blades: 3
-		axes: 2
-		clubs: 5
-		alchemistry: 9
-		farming: 1
-		animals: 1
-		scavenging: 11
-		law: 2
 	}
 }
