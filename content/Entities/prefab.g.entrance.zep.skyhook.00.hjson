@@ -1,0 +1,94 @@
+$name: "Skyhook"
+$tags: []
+
+entrance:
+{
+
+}
+
+checkpoint:
+{
+
+}
+
+faction:
+{
+
+}
+
+transform:
+{
+	
+}
+
+interactable:
+{
+	flags: none
+	window_size: [592.000, 454.000]
+	window_size_misc: [144.000, 0.000]
+}
+
+company:
+{
+  
+}
+
+office:
+{
+    
+}
+
+nameable:
+{
+	flags: no_rename, use_asset_name
+}
+
+// address:
+// {
+	
+// }
+
+worldmap.enterable:
+{
+    type: entrance
+	mask_units: character
+    radius: 0.375
+}
+
+faction.colorable:
+{
+	intensity_a: 1.000
+	intensity_b: 0.800
+}
+
+// interactable:
+// {
+//     window_size: [456.000, 336.000]
+// }
+
+worldmap.marker:
+{
+	relative_offset: [0.000, 0.750]
+	radius: 0.500
+	scale: 0.375
+	color: "0xc0ffffff"
+	color_override: "0xc0ffffff"
+	text_offset: [0.000, 0.250]
+	icon:
+	{
+		texture: worldmap.entrance.icons.00
+		size: [16, 16]
+		frame: [7, 2]
+	}
+}
+
+stockpile:
+{
+	request_types: ""
+	flags_stockpile: entrance, region, market
+	flags: auto_create, show_addresses
+
+	grid_column_count: 8
+	capacity_items: 64
+	capacity_shipments: 8
+}
