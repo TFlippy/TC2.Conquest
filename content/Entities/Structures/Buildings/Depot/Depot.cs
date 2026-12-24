@@ -1290,7 +1290,7 @@ namespace TC2.Conquest
 
 		[Shitcode("Too many parameters + ugly.")]
 		[ISystem.Event<ILocation.RefreshEvent>(ISystem.Mode.Single, ISystem.Scope.Global)]
-		public static void OnRefreshEvent_Location_Market(ISystem.Info.Common info, ref Region.Data.Common region_common, ref XorRandom random,
+		public static void OnLocationRefreshEvent_Market(ISystem.Info.Common info, ref Region.Data.Common region_common, ref XorRandom random,
 		Entity ent_location, Entity ent_site,
 		[Source.Owned] ref ILocation.RefreshEvent ev,
 		[Source.Owned] ref Stockpile.Data stockpile, [Source.Owned] ref Site.Data site, [Source.Owned] ref Location.Data location,
@@ -1298,6 +1298,9 @@ namespace TC2.Conquest
 		{
 			//var h_location = location.h_location;
 			//var h_stockpile = stockpile.h_stockpile;
+
+			Assert.IsEqual(location.h_location, ev.h_asset, level: Assert.Level.Warn);
+			location.h_location = ev.h_asset;
 
 			var h_location = location.h_location;
 			var h_stockpile = stockpile.h_stockpile;
@@ -1326,7 +1329,7 @@ namespace TC2.Conquest
 				if (site.flags.TrySetFlag(Site.Data.Flags.Market_Initialized))
 				{
 					Depot.InitMarketStockpile_B(ref random, h_stockpile: h_stockpile, h_coalition: h_coalition, stock_initial_ratio: 0.17f, stock_capacity_mult: 1.00f);
-					site.Sync(ent_location);
+					site.Modified(ent_location, true);
 				}
 #endif
 			}

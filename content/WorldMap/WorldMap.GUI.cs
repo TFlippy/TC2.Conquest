@@ -366,9 +366,21 @@ namespace TC2.Conquest
 													ref var location_data = ref map_info.h_location.GetData();
 													if (location_data.IsNotNull())
 													{
-														map_pos = (Vector2)location_data.point;
+														//if (location_data.flags.HasAny(ILocation.Flags.Mobile))
+														//{
+														//	map_pos = map_info.h_location.GetPosition();
+														//}
+														//else
+														//{
+														//	map_pos = (Vector2)location_data.point;
+														//}
+
+														map_pos = map_info.h_location.GetPosition();
+
 														//text_offset = location_data.text_offset;
 														icon_offset = location_data.icon_offset;
+
+														
 													}
 
 													//var rect_text = AABB.Centered(Vector2.Transform(map_pos + text_offset, mat_l2c), new Vector2(icon_size * zoom * 0.50f));

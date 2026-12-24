@@ -31,6 +31,11 @@ namespace TC2.Conquest
 			[Asset.Ignore, Save.Ignore] public byte player_count;
 			public Site.Data.Status status;
 
+			[Save.NewLine]
+			[Asset.Ignore] public ICoalition.Handle h_coalition;
+			[Asset.Ignore] public ILocation.Handle h_location;
+
+
 			//[Save.NewLine]
 			//public IStockpile.Handle h_stockpile;
 
@@ -45,13 +50,38 @@ namespace TC2.Conquest
 
 		//}
 
-		[ISystem.Modified(ISystem.Mode.Single, ISystem.Scope.Global)]
-		[ISystem.Add(ISystem.Mode.Single, ISystem.Scope.Global), HasTag("initialized", true, Source.Modifier.Owned)]
-		public static void OnModified(ISystem.Info.Global info, ref Region.Data.Global region_global, Entity ent_site,
+		[ISystem.Event<ILocation.RefreshEvent>(ISystem.Mode.Single, ISystem.Scope.Global)]
+		public static void OnLocationRefreshEvent(ISystem.Info.Global info, Entity ent_site,
+		[Source.Owned] ref ILocation.RefreshEvent ev,
 		[Source.Owned] ref Site.Data site, [Source.Owned] ref Location.Data location)
 		{
-			site.region_id = location.h_location.GetRegionID();
+			var h_coalition = ev.data.h_company.GetCoalitionHandle();
+			var h_location = ev.h_asset;
+
+			ICoalition.location_to_coalition[h_location.id] = h_coalition; // ev.data.h_company.GetCoalitionHandle();
+
+			site.region_id = h_location.GetRegionID();
+			site.h_location = h_location;
+			site.h_coalition = h_coalition;
+
+#if SERVER
+			site.Modified(ent_site, true);
+#endif
 		}
+
+//#if SERVER
+//		[ISystem.Modified(ISystem.Mode.Single, ISystem.Scope.Global)]
+//		[ISystem.Add(ISystem.Mode.Single, ISystem.Scope.Global), HasTag("initialized", true, Source.Modifier.Owned)]
+//		public static void OnModified(ISystem.Info.Global info, ref Region.Data.Global region_global, Entity ent_site,
+//		[Source.Owned] ref Site.Data site, [Source.Owned] ref Location.Data location)
+//		{
+//			site.region_id = location.h_location.GetRegionID();
+//			site.h_location = location.h_location;
+//			site.h_coalition = location.h_location.GetCoalitionHandle();
+
+//			site.Sync(ent_site);
+//		}
+//#endif
 
 		//[ISystem.PreUpdate.A(ISystem.Mode.Single, ISystem.Scope.Global, interval: 1.00f)]
 		//public static void OnUpdate_Gamemode(ISystem.Info.Global info, ref Region.Data.Global region_global, Entity ent_site,
@@ -86,7 +116,7 @@ namespace TC2.Conquest
 					sync = true;
 					if (site.flags.HasNone(Site.Data.Flags.Locked))
 					{
-						Notification.Push($"Region {location.h_location.GetShortName()} is now available for colonization.", 
+						Notification.Push($"Region {location.h_location.GetShortName()} is now available for colonization.",
 						color: Color32BGRA.Yellow, lifetime: 30.00f, sound: "ui.alert.bwoing.02", volume: 0.80f, send_type: Net.SendType.Reliable, write_console: true);
 					}
 				}
