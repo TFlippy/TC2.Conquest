@@ -201,7 +201,7 @@
 		{
 			type: resource
 			h_material: tnt
-			quantity: 500.000
+			quantity: 250.000
 		}
 		{
 			type: resource

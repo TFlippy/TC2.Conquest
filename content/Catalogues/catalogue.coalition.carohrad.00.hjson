@@ -1,5 +1,5 @@
 ﻿{
-	$version: "0.1.76.0"
+	$version: "0.1.77.0"
 	name: "Carohrad"
 	
 	h_company: carohrad
@@ -120,6 +120,16 @@
 		}
 		{
 			type: resource
+			h_material: methylamine
+			quantity: 500.000
+		}
+		{
+			type: resource
+			h_material: hydrazine
+			quantity: 250.000
+		}
+		{
+			type: resource
 			h_material: hydrochloric_acid
 			quantity: 500.000
 		}
@@ -211,7 +221,7 @@
 		{
 			type: resource
 			h_material: tnt
-			quantity: 500.000
+			quantity: 200.000
 		}
 		{
 			type: resource
