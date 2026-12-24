@@ -1,7 +1,7 @@
 ﻿{
 	$prefab: "g.coalition.00"
 	$prefab_region: "zeppelin.00"
-	$version: "0.1.75.4"
+	$version: "0.1.78.0"
 	name: "Carohrad"
 	name_short: "Carohrad"
 	name_imperial: "Carohrad"
@@ -10,14 +10,15 @@
 	tags: none
 	connotations: interesting, advanced, powerful, fancy, authority, drug, chemical, health, painful, civilian, arcane, bureaucracy, sus, weird, scary
 	services: training, education, entertainment, espionage, healthcare, insurance, trading, relaxation, indoctrination, manufacturing, essence_extraction
-	industry: agricultural, chemical, arcane, biology, research, education, exploration, pharmaceutical, medical, literature, experimental, alcohol
+	industry: agricultural, chemical, arcane, biology, hospitality, research, education, exploration, pharmaceutical, medical, literature, experimental, beverage, luxury, jewelry, alcohol
 	authority: governorate
 	
 	ideology:
 	{
 		government: feudalism, isolationism, cultist, bureaucracy, magocracy, mysticism, segregationism
 		principles: rationalism, hedonism, curiosity, science, competitive, neutrality, exploration, exploitation, knowledge, elitism, philosophy, hoarding, traditional
-		military: mercenary, levies, volunteers, proxy, outsourced
+		
+		military: private, organized, warriors, volunteers
 	}
 	
 	h_company: carohrad

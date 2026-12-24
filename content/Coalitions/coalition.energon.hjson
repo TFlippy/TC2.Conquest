@@ -1,7 +1,7 @@
 ﻿{
 	$prefab: "g.coalition.00"
 	$prefab_region: "zeppelin.00"
-	$version: "0.1.75.4"
+	$version: "0.1.78.0"
 	name: "Energon Industrijer"
 	name_short: "Energon"
 	name_imperial: "Energon Industrijer"
@@ -14,7 +14,7 @@
 	flags: none
 	tags: none
 	connotations: heavy, advanced, powerful, machine, authority, destructive, big, chemical, mining, construction, expensive, civilian, military, industrial, arcane, tech, bureaucracy
-	services: transport, logistics, storage, construction, insurance, trading, research, exchange, mining, manufacturing, power_generation, essence_extraction
+	services: transport, logistics, storage, bureaucracy, construction, insurance, trading, advertising, research, exchange, mining, manufacturing, power_generation, essence_extraction
 	industry: mining, manufacturing, high_tech, power, arcane, construction, logistics, research, exploration, security, trading, engineering, experimental, aviation
 	authority: imperial
 	
@@ -22,6 +22,7 @@
 	{
 		government: corporate, technocracy, capitalism, expansionism, oligarchy, imperial, bureaucracy, kleptocracy, individualism, scientism, mercantilism
 		principles: wealth, science, technology, competitive, industry, exploitation, knowledge, research, industrialism, regulation, advancement
+		
 		military: mercenary, private, mechanized, organized, proxy, outsourced
 	}
 	

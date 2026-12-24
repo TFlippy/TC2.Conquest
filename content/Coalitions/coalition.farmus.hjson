@@ -1,24 +1,25 @@
 ﻿{
 	$prefab: "g.coalition.00"
 	$prefab_region: "zeppelin.00"
-	$version: "0.1.75.4"
+	$version: "0.1.78.0"
 	name: "Farmus"
 	name_short: "Farmus"
 	name_imperial: "Farmus"
 	
 	flags: none
 	tags: none
-	connotations: none
-	services: none
-	industry: none
-	authority: governorate
+	connotations: food, decent, defense, health, storage, cheap, civilian, home, tasty, good, boring
+	services: storage, training, recruitment, law, gambling, accounting, packaging, insurance, trading, advertising, labor, exchange, colonization, farming
+	industry: financial, agricultural, logging, hunting, biology, logistics, food, textile, fishing, hospitality, kobolds, retail, wholesale, colonization, exploration, media, administrative, tobacco, trading, beverage, alcohol
+	authority: region
 	
 	ideology:
 	{
 		government: populism, feudalism, liberalism, expansionism, agrarian, labourism, individualism, communitarianism, mercantilism
 		principles: competitive, sovereignity, neutrality, safety, traditional
+		
 		society: civil
-		military: militia, levies, civilian, volunteers
+		military: militia, civilian, conscripts, volunteers
 	}
 	
 	h_company: farmus

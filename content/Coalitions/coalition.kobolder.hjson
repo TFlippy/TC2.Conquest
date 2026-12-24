@@ -1,23 +1,24 @@
 ﻿{
 	$prefab: "g.coalition.00"
 	$prefab_region: "zeppelin.00"
-	$version: "0.1.77.0"
+	$version: "0.1.78.0"
 	name: "Kobolder"
 	name_short: "Kobolder"
 	name_imperial: "Kobolder"
 	
 	flags: none
 	tags: none
-	connotations: tool, danger, junk, heavy, explosive, machine, destructive, big, drug, mining, painful, loud, funny, cheap, industrial, crappy, ugly, smelly, disgusting, crude
-	services: none
-	industry: none
-	authority: governorate
+	connotations: tool, danger, junk, heavy, explosive, machine, destructive, big, drug, mining, painful, loud, funny, cheap, industrial, crappy, ugly, sus, smelly, bad, disgusting, scary, crude
+	services: entertainment, construction, packaging, mercenary, trading, imprisonment, labor, sabotage, waste_management, recycling, pawnbroking, indoctrination
+	industry: manufacturing, low_tech, scrap, entertainment, construction, slaves, labor, kobolds, retail, wholesale, mercenary, criminal
+	authority: prefecture
 	
 	ideology:
 	{
 		government: populism, aristocracy, expansionism, oligarchy, kleptocracy, labourism, segregationism, collectivism, mercantilism
 		principles: wealth, might, corrupt, hedonism, industry, exploitation, collectivism, slavery, hoarding, destruction, industrialism, traditional
-		military: mercenary, private, criminal, levies, guerrilla, conscripts, mafia, outsourced
+		
+		military: mercenary, private, criminal, conscripts, warriors, mafia, outsourced
 	}
 	
 	h_company: kobolder

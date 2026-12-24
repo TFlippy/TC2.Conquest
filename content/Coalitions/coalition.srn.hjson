@@ -1,7 +1,7 @@
 ﻿{
 	$prefab: "g.coalition.00"
 	$prefab_region: "zeppelin.00"
-	$version: "0.1.75.4"
+	$version: "0.1.78.0"
 	name: "S.R.N."
 	name_short: "S.R.N."
 	name_imperial: "S.R.N."
@@ -9,14 +9,15 @@
 	flags: none
 	tags: none
 	connotations: weapon, vehicle, danger, illegal, explosive, gun, advanced, powerful, destructive, small, drug, mining, construction, painful, loud, military, industrial, arcane, bureaucracy, fake, sus, bad, scary
-	services: none
-	industry: none
-	authority: governorate
+	services: recruitment, accounting, mercenary, trading, imprisonment, labor, research, extortion, sabotage, waste_management, exchange, pawnbroking, mining, manufacturing, power_generation
+	industry: mining, manufacturing, low_tech, high_tech, metallurgy, scrap, automotive, power, military, arcane, slaves, labor, real_estate, kobolds, research, mercenary, munitions, administrative, criminal, literature, propaganda, engineering, weapons, aviation, penal, alcohol
+	authority: local
 	
 	ideology:
 	{
 		government: militarism, populism, authoritarian, oligarchy, kleptocracy, dictatorship, labourism, separatism, segregationism
 		principles: might, corrupt, criminal, hedonism, technology, sovereignity, industry, exploitation, collectivism, slavery, hoarding, research, destruction, industrialism, domination
+		
 		military: mercenary, militia, private, criminal, levies, mechanized, guerrilla, conscripts, volunteers, proxy, mafia
 	}
 	
