@@ -632,7 +632,7 @@ namespace TC2.Conquest
 				if (dist >= args.nearest_dist_sq) return;
 
 				if (args.flags.HasAny(FetchNearestSpawnArgs.Flags.Visible_Only) && !spawn.IsVisibleToFaction(h_faction: args.h_faction, h_faction_spawn: faction.id)) return;
-				if (args.flags.HasAny(FetchNearestSpawnArgs.Flags.Selectable_Only) && !spawn.IsSelectableByFaction(h_faction: args.h_faction, h_faction_spawn: faction.id, has_characters: dormitory.GetPlayableCharacterSpan().Any(), is_visible: true)) return;
+				if (args.flags.HasAny(FetchNearestSpawnArgs.Flags.Selectable_Only) && !spawn.IsSelectableByFaction(h_faction: args.h_faction, h_faction_spawn: faction.id, has_characters: (dormitory.IsNotNull() ? dormitory.GetPlayableCharacterSpan().Any() : false), is_visible: true)) return;
 
 				//App.WriteLine(entity.GetFullName());
 

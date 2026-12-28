@@ -58,6 +58,7 @@ namespace TC2.Conquest
 			var h_coalition = ev.data.h_company.GetCoalitionHandle();
 			var h_location = ev.h_asset;
 
+			location.h_location = h_location;
 			ICoalition.location_to_coalition[h_location.id] = h_coalition; // ev.data.h_company.GetCoalitionHandle();
 
 			site.region_id = h_location.GetRegionID();

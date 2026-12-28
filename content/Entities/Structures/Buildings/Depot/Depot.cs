@@ -606,7 +606,8 @@ namespace TC2.Conquest
 			{
 				None = 0,
 
-				Use_Entrance_Stockpile = 1 << 0
+				Use_Entrance_Stockpile = 1 << 0,
+				Auto_Assign_Coalition = 1 << 1
 			}
 
 			public required Depot.Data.Flags flags;
@@ -1340,6 +1341,20 @@ namespace TC2.Conquest
 		[Source.Owned] ref Depot.Data depot,
 		[Source.Owned] in Transform.Data transform)
 		{
+#if SERVER
+			if (depot.flags.HasAny(Data.Flags.Auto_Assign_Coalition))
+			{
+				if (!depot.h_coalition)
+				{
+					var h_coalition = region_common.GetCoalitionHandle();
+					if (h_coalition)
+					{
+						depot.h_coalition = h_coalition;
+						depot.Modified(ent_depot, true);
+					}
+				}
+			}
+#endif
 			//if (depot.flags.has)
 			//#if SERVER
 			//			ent_depot.TryGetInventory(Inventory.Type.Output, out var h_inventory)
@@ -1373,6 +1388,8 @@ namespace TC2.Conquest
 								if (stockpile.h_stockpile.TrySet(stockpile_location_g.h_stockpile))
 								{
 									depot.h_stockpile = stockpile.h_stockpile;
+
+									depot.Sync(ent_depot);
 									stockpile.Modified(ent_depot, sync: true);
 								}
 							}

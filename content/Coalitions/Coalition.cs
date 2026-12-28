@@ -149,6 +149,7 @@ namespace TC2.Conquest
 		[Source.Owned] ref ILocation.RefreshEvent ev,
 		[Source.Owned] ref Location.Data location)
 		{
+			location.h_location = ev.h_asset;
 			ICoalition.location_to_coalition[ev.h_asset.id] = ev.data.h_company.GetCoalitionHandle();
 		}
 
@@ -193,32 +194,40 @@ namespace TC2.Conquest
 		{
 			public Entity ent_coalition;
 			public Coalition.Data coalition;
-	
+
 			public void Draw()
 			{
-				//var rect_canvas = GUI.GetCanvasRect();
+				ref var coalition_data = ref this.coalition.h_coalition.GetData();
+				if (coalition_data.IsNull()) return;
 
-				//using (var window = GUI.Window.Standalone(identifier: "hud.coalition"u8,
-				//position: rect_canvas.GetPosition(pivot: new(0.50f, 1.00f), offset: new(0.00f, -(96.00f + 12.00f))),
-				//pivot: new(0.50f, 1.00f),
-				//size: new(0.00f, 64.00f),
-				//flags: GUI.Window.Flags.No_Appear_Focus))
-				//{
+				var rect_canvas = GUI.GetCanvasRect();
 
-				//}
+				using (var window = GUI.Window.Standalone(identifier: "hud.coalition"u8,
+				position: rect_canvas.GetPosition(pivot: new(0.50f, 1.00f), offset: new(0.00f, -(96.00f + 12.00f))),
+				pivot: new(0.50f, 1.00f),
+				size: new(0.00f, 0.00f),
+				flags: GUI.Window.Flags.No_Appear_Focus))
+				{
+					if (window.show)
+					{
+						GUI.Title(coalition_data.GetName());
+					}
+				}
 			}
 		}
 
 		[ISystem.LateGUI(ISystem.Mode.Single, ISystem.Scope.Global)]
-		public static void OnGUI(ISystem.Info.Common info, ref Region.Data.Common region, Entity ent_coalition,
+		public static void OnGUI(Entity ent_coalition,
 		[Source.Owned] in Coalition.Data coalition)
 		{
-			//var gui = new Coalition.CoalitionGUI()
-			//{
-			//	ent_coalition = ent_coalition,
-			//	coalition = coalition
-			//};
-			//gui.Submit();
+			return;
+
+			var gui = new Coalition.CoalitionGUI()
+			{
+				ent_coalition = ent_coalition,
+				coalition = coalition
+			};
+			gui.Submit();
 		}
 #endif
 	}
