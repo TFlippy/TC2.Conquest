@@ -57,6 +57,8 @@ namespace TC2.Base.Components
 
 			Manual_Entry = 1u << 0,
 			Manual_Exit = 1u << 1,
+
+			Lockdown = 1u << 8,
 		}
 
 		[Flags]
@@ -77,14 +79,15 @@ namespace TC2.Base.Components
 		}
 
 		[IComponent.Data(Net.SendType.Reliable, IComponent.Scope.Global | IComponent.Scope.Region)]
-		public struct Data(): IComponent //, ICharacterStorage
+		public struct Data: IComponent //, ICharacterStorage
 		{
 			public Checkpoint.Flags flags;
+			public Checkpoint.Flags flags_editable;
 
 			//[Editor.Slider.Clamped(0.00f, 16.00f)]
 			//public Vec4f test;
 
-			public FixedArray8<Checkpoint.Transit> transit;
+			//public FixedArray8<Checkpoint.Transit> transit;
 			//public FixedArray8<ICharacter.Handle> characters;
 
 			//[UnscopedRef]
@@ -231,11 +234,25 @@ namespace TC2.Base.Components
 
 		public struct ConfigureRPC: Net.IRPC<Checkpoint.Data>
 		{
+			public Checkpoint.Flags? flags;
+
 
 #if SERVER
 			public void Invoke(Net.IRPC.Context rpc, ref Checkpoint.Data data)
 			{
+				var sync = false;
 
+				// TODO: add ownership checks
+
+				if (data.flags.TrySetFlagMasked(this.flags, data.flags_editable))
+				{
+					sync = true;
+				}
+
+				if (sync)
+				{
+					rpc.Sync(ref data);
+				}
 			}
 #endif
 		}
@@ -362,6 +379,7 @@ namespace TC2.Base.Components
 					//var is_entrance_r_alive = ent_entrance_r.IsAlive();
 
 					var is_locked = false;
+					var has_lockdown = this.checkpoint.flags.HasAny(Checkpoint.Flags.Lockdown);
 
 					ref var site_g = ref Site.Data.Null;
 					if (is_location_g_alive)
@@ -441,9 +459,9 @@ namespace TC2.Base.Components
 								var children_r_span = FixedArray.CreateSpan16<Entity>(out var children_r_buffer);
 								var characters_dormitory = Span<ICharacter.Handle>.Empty;
 
-								var characters_all_list = FixedArray.CreateSpanList64<ICharacter.Handle>(out var charactes_all_buffer);
-								var characters_global_list = FixedArray.CreateSpanList32<ICharacter.Handle>(out var charactes_global_buffer);
-								var characters_region_list = FixedArray.CreateSpanList32<ICharacter.Handle>(out var charactes_region_buffer);
+								var characters_all_list = FixedArray.CreateSpanList64<ICharacter.Handle>(out var characters_all_buffer);
+								var characters_global_list = FixedArray.CreateSpanList32<ICharacter.Handle>(out var characters_global_buffer);
+								var characters_region_list = FixedArray.CreateSpanList32<ICharacter.Handle>(out var characters_region_buffer);
 
 								var spawn_flags = Spawn.Flags.None;
 
@@ -545,18 +563,18 @@ namespace TC2.Base.Components
 								var is_selected_owned = false;
 								var can_access_inventory = false;
 								var character_selected_region_id = 0;
-								var character_selected_scope = Asset.Scope.Undefined;
+								//var character_selected_scope = Asset.Scope.Undefined;
 
 								ref var character_data_selected = ref h_character_selected.GetData(out var character_asset_selected);
 								if (character_data_selected.IsNotNull())
 								{
 									is_selected_owned = character_data_selected.players.Contains(h_player);
 									character_selected_region_id = character_asset_selected.RegionID;
-									character_selected_scope = character_asset_selected.Scope;
+									//character_selected_scope = character_asset_selected.Scope;
 									can_access_inventory = true;
 								}
 
-								var character_selected_region_bits = h_character_selected.GetRegionBits();
+								//var character_selected_region_bits = h_character_selected.GetRegionBits();
 								var is_current_region = region_id_location == region_id_client;
 
 								var scroll_w = (GUI.RmX * 0.50f); // 24.00f * 14;
@@ -576,6 +594,7 @@ namespace TC2.Base.Components
 											var is_selected = h_character_selected == h_character; // h_character_selected && h_character == h_character_selected; // selected_index;
 
 											var h_faction_character = character_data.faction;
+											var h_player_character = character_data.players.GetFirstOrDefault();
 											var color_character_faction = h_faction_character.GetColorA();
 											var color_character_faction_blended = GUI.font_color_title.LumaBlend(color_character_faction, 0.80f);
 
@@ -625,6 +644,8 @@ namespace TC2.Base.Components
 																GUI.TextShadedCentered(h_origin.GetShortName(), pivot: new(0.00f, 0.00f), offset: new(6, 16), size: 14, color: GUI.font_color_desc);
 																GUI.FocusableAsset(h_origin);
 
+																GUI.TextShadedCentered(h_player_character.GetShortName(), pivot: new(1.00f, 0.00f), offset: new(-4, 4), size: 14, color: (h_player_character.GetFactionHandle() == Client.GetFactionHandle()) ? GUI.font_color_green_b : GUI.font_color_red_b);
+																GUI.FocusableAsset(h_player_character);
 
 																//GUI.SameLine();
 
@@ -641,6 +662,9 @@ namespace TC2.Base.Components
 
 																GUI.TextShadedCentered(h_origin.GetShortName(), pivot: new(1.00f, 0.00f), offset: new(-6, 16), size: 14, color: GUI.font_color_desc);
 																GUI.FocusableAsset(h_origin);
+
+																GUI.TextShadedCentered(h_player_character.GetShortName(), pivot: new(0.00f, 0.00f), offset: new(4, 4), size: 14, color: (h_player_character.GetFactionHandle() == Client.GetFactionHandle()) ? GUI.font_color_green_b : GUI.font_color_red_b);
+																GUI.FocusableAsset(h_player_character);
 															}
 
 															GUI.SameLine();
@@ -811,9 +835,9 @@ namespace TC2.Base.Components
 													if (GUI.DrawIconButton(identifier: "checkpoint.move.l"u8,
 													sprite: GUI.tex_icons_widget.GetSprite(8, 16, 4, 8),
 													size: new(32, 48),
-													color: GUI.col_output,
-													color_icon: GUI.col_button_yellow,
-													error: App.CurrentTickstamp < Dormitory.ts_next_respawn || !(h_character_selected && character_selected_region_id == region_id_location && characters_region_list.Contains(h_character_selected))))
+													color: has_lockdown ? GUI.col_button_error : GUI.col_output,
+													color_icon: has_lockdown ? GUI.col_button_error : GUI.col_button_yellow,
+													error: has_lockdown || App.CurrentTickstamp < Dormitory.ts_next_respawn || !(h_character_selected && character_selected_region_id == region_id_location && characters_region_list.Contains(h_character_selected))))
 													{
 														Dormitory.ts_next_respawn = App.CurrentTickstamp + Dormitory.button_cooldown;
 
@@ -838,6 +862,10 @@ namespace TC2.Base.Components
 														});
 													}
 													GUI.DrawHoverTooltip("Move the selected character outside the region."u8);
+													if (has_lockdown)
+													{
+														GUI.DrawHoverTooltip("! This checkpoint is under lockdown !"u8, color: GUI.font_color_error, width: 224);
+													}
 
 													GUI.SameLine();
 
@@ -846,9 +874,9 @@ namespace TC2.Base.Components
 													if (GUI.DrawIconButton(identifier: "checkpoint.move.r"u8,
 													sprite: GUI.tex_icons_widget.GetSprite(8, 16, 5, 8),
 													size: new(32, 48),
-													color: GUI.col_input,
-													color_icon: GUI.col_button_yellow,
-													error: is_locked || App.CurrentTickstamp < Dormitory.ts_next_respawn || !(h_character_selected && character_selected_region_id == 0 && characters_global_list.Contains(h_character_selected) && !characters_region_list.IsFull)))
+													color: has_lockdown ? GUI.col_button_error : GUI.col_input,
+													color_icon: has_lockdown ? GUI.col_button_error : GUI.col_button_yellow,
+													error: is_locked || has_lockdown || App.CurrentTickstamp < Dormitory.ts_next_respawn || !(h_character_selected && character_selected_region_id == 0 && characters_global_list.Contains(h_character_selected) && !characters_region_list.IsFull)))
 													{
 														Dormitory.ts_next_respawn = App.CurrentTickstamp + Dormitory.button_cooldown;
 
@@ -887,6 +915,10 @@ namespace TC2.Base.Components
 														});
 													}
 													GUI.DrawHoverTooltip("Move the selected character inside the region."u8);
+													if (has_lockdown)
+													{
+														GUI.DrawHoverTooltip("! This checkpoint is under lockdown !"u8, color: GUI.font_color_error, width: 224);
+													}
 												}
 
 												using (var group_buttons = GUI.Group.New(size: GUI.Rm, padding: new(6)))
@@ -908,7 +940,7 @@ namespace TC2.Base.Components
 													size: new(GUI.RmX, 40),
 													color: GUI.col_button, //.WithColorDiv(Maths.Factor.x2),
 													color_icon: GUI.col_button,
-													enabled: false && can_manage && (h_character_selected & (h_character_selected != h_character_active))))
+													enabled: false && can_manage && (h_character_selected && (h_character_selected != h_character_active))))
 													{
 														Dormitory.ts_next_respawn = App.CurrentTickstamp + Dormitory.button_cooldown;
 													}
@@ -924,7 +956,7 @@ namespace TC2.Base.Components
 													size: new(GUI.RmX, 40),
 													color: GUI.col_edit, //.WithColorDiv(Maths.Factor.x2),
 													color_icon: GUI.col_src,
-													error: !(can_manage && (h_character_selected & (characters_dormitory.Contains(h_character_selected))))))
+													error: !(can_manage && (h_character_selected && (characters_dormitory.Contains(h_character_selected))))))
 													{
 														var rpc = new Dormitory.DEV_FireRPC()
 														{
@@ -940,9 +972,28 @@ namespace TC2.Base.Components
 											}
 										}
 
-										using (var group_bottom = GUI.Group.New(size: GUI.Rm))
+										using (var group_bottom = GUI.Group.New(size: GUI.Rm, padding: new(4)))
 										{
 											group_bottom.DrawBackground(GUI.tex_frame);
+
+											if (this.checkpoint.flags_editable.HasAny(Flags.Lockdown))
+											{
+												if (GUI.Checkbox("Entrance Lockdown"u8, ref this.checkpoint.flags, Checkpoint.Flags.Lockdown, 
+												size: new(192, 40), show_tooltip: true, enabled: h_faction_entrance.IsOwned(h_faction_client),
+												icon: GUI.spr_icons_widget.WithFrame(4, 7),
+												icon_color: GUI.col_button_error))
+												{
+													var rpc = new Checkpoint.ConfigureRPC
+													{
+														flags = this.checkpoint.flags
+													};
+
+													// TODO: shithack, needs to be sent to both region and global entity
+													rpc.Send(ent_entrance_r);
+													rpc.Send(ent_entrance_g);
+												}
+												GUI.DrawHoverTooltip("Prevents characters from entering or leaving through this checkpoint."u8);
+											}
 										}
 									}
 
@@ -1368,7 +1419,7 @@ namespace TC2.Base.Components
 
 																		//using (GUI.Group.New(size: h_inventory.GetFrameSize(2, 0)))
 																		//using (group.Split(size: h_inventory.GetFrameSize(2, 0), align_x: GUI.AlignX.Center, align_y: GUI.AlignY.Top))
-																		using (group.Split(size: h_inventory.GetFrameSize(2, 0).WithY(GUI.RmY), 
+																		using (group.Split(size: h_inventory.GetFrameSize(2, 0).WithY(GUI.RmY),
 																		align_x: GUI.AlignX.Center, align_y: GUI.AlignY.Top))
 																		{
 																			GUI.DrawInventory(h_inventory, is_readonly: !can_access_inventory);
@@ -1444,7 +1495,7 @@ namespace TC2.Base.Components
 
 															//GUI.SameLine();
 
-															if (GUI.DrawButton("Recruit"u8, size: new Vector2(80, GUI.RmY), 
+															if (GUI.DrawButton("Recruit"u8, size: new Vector2(80, GUI.RmY),
 															enabled: false && h_character && characters_dormitory.Contains(h_character), color: GUI.col_button_yellow))
 															{
 																var rpc = new Dormitory.DEV_HireRPC()

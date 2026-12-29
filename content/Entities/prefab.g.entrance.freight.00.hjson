@@ -8,7 +8,7 @@ entrance:
 
 checkpoint:
 {
-
+	flags_editable: lockdown
 }
 
 faction:
