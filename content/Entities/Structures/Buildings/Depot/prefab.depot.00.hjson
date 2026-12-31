@@ -98,19 +98,19 @@ company:
 
 }
 
-office:
-{
-	flags: enable_invite_company, enable_info, enable_blueprints
+// office:
+// {
+// 	flags: enable_invite_company, enable_info, enable_blueprints
 	
-	filter_permits:
-	{
-		require: coalition
-	}
-}
+// 	filter_permits:
+// 	{
+// 		require: coalition
+// 	}
+// }
 
 claimable:
 {
-	flags: allow_owner_unclaim
+	flags: no_menu, enable_wololo
 }
 
 transform:
@@ -154,13 +154,13 @@ shop:
 {
 	tags_filter:
 	{
-		include: small, medium, munitions, machinery, delicate, industrial, tailoring, metalworking, engineering, medical, research, social, science, biology
-		exclude: dumb, vehicle
+		include: basic, simple, complex, advanced, small, medium, device, vehicle, munitions, machinery, delicate, assembling, industrial, tailoring, metalworking, metallurgy, engineering, alchemistry, medical, research, social, science, military
+		exclude: dumb, crude, huge, gathering, smelting, drying, fermenting, messy
 	}
 	
-	tools: pencil, paper, ruler, hammer, cutters, saw, hand_drill, screwdriver, wrench, spanner, pliers, cleaver, tweezers, magnifying_glass, bucket, paintbrush, axe, shovel, syringe, stapler, file, chisel, towel, spatula, tongs, pick, crowbar, knife, sandpaper, needle, pins, scissors, ladle, calculator
-	infrastructure: lab_glassware, dishes, bottle, table, chair, vise, bed, stationery, liquid_container, lathe, telephone, radio, stamping_press, press, dies, essence_emitter, structure, office, building
-	environment: workshop, stationary, dirty, cozy, noisy, durable, sturdy, flammable
+	tools: pencil, paper, ruler, hammer, cutters, saw, hand_drill, screwdriver, wrench, spanner, pliers, cleaver, tweezers, magnifying_glass, bucket, paintbrush, axe, shovel, syringe, stapler, file, chisel, towel, spatula, tongs, pick, crowbar, knife, sandpaper, needle, pins, scissors, ladle, typewriter, calculator, utensils
+	infrastructure: spigot, lab_glassware, dishes, bottle, table, chair, vise, rack, bed, cage, pulley, stationery, bucket, surface, large_surface, liquid_container, telephone, radio, essence_emitter, structure, office, building
+	environment: workshop, office, stationary, noisy, reinforced, fireproof, durable, sturdy, factory, building, large
 	connotations: none
 	
 	flags: embed_gui
@@ -195,6 +195,9 @@ workshop:
 
 storage:
 {
+	flags: allow_auto_store
+	auto_store_size: [14, 11]
+
 	@loot.container:
 	{
 		rarity_min: 2.000
@@ -220,10 +223,10 @@ storage:
 		]
 	}
 
-	@inventory16:
+	@inventory32:
 	{
 		type: storage
-		flags: standalone, public
+		flags: standalone, allow_ducts, ignore_mass, public, no_auto_pickup, faction, vertical
 		stack_size_multiplier: 6.000
 		
 		offset: [-0.875, 0.625]
@@ -249,7 +252,7 @@ shipment:
 	]
 
 	type: supplies
-	flags: keep_items, allow_withdraw, allow_deposit, use_misc, public
+	flags: keep_items, allow_withdraw, allow_deposit, use_misc, public, faction
 	layout: square
 }
 
@@ -339,40 +342,40 @@ lamp:
 // 	priority: 0.300
 // }
 
-heat:
-{
-	temperature_medium: 750.000
-	temperature_high: 1000.000
-	temperature_breakdown: 1750.000
-	cool_rate: 13.000
-	heat_capacity_extra: 80.000
-	heat_capacity_mult: 3.000
-	heat_damage_mult: 0.200
-	flags: exclude_body_mass, no_smoke, no_gui
-	offset: [-2.125, 0.250]
-	smoke_offset: [-2.250, -2.375]
-	size: [0.250, 0.250]
+// heat:
+// {
+// 	temperature_medium: 750.000
+// 	temperature_high: 1000.000
+// 	temperature_breakdown: 1750.000
+// 	cool_rate: 13.000
+// 	heat_capacity_extra: 80.000
+// 	heat_capacity_mult: 3.000
+// 	heat_damage_mult: 0.200
+// 	flags: exclude_body_mass, no_smoke, no_gui
+// 	offset: [-2.125, 0.250]
+// 	smoke_offset: [-2.250, -2.375]
+// 	size: [0.250, 0.250]
 
-	@light:
-	{
-		offset: [-2.125, 0.250]
-		scale: [3.000, 6.000]
-		intensity: 2.500
-		texture: light.box.02
-	}
+// 	@light:
+// 	{
+// 		offset: [-2.125, 0.250]
+// 		scale: [3.000, 6.000]
+// 		intensity: 2.500
+// 		texture: light.box.02
+// 	}
 		
-	@sound.emitter:
-	{
-		file: "overheat_loop"
-		flags: start_muted
-		volume: 1.000
-		pitch: 1.000
-	}
-}
+// 	@sound.emitter:
+// 	{
+// 		file: "overheat_loop"
+// 		flags: start_muted
+// 		volume: 1.000
+// 		pitch: 1.000
+// 	}
+// }
 
 crafter:
 {
-	flags: none
+	flags: no_gui
 	
 	tools: pencil, paper, ruler, hammer, cutters, saw, hand_drill, screwdriver, wrench, spanner, pliers, bucket, paintbrush, file, chisel, towel, tongs, crowbar, knife, sandpaper, needle, pins, scissors
 	infrastructure: dishes, barrel, table, chair, vise, rack, pulley, surface, hard_surface, liquid_container, workbench
@@ -402,8 +405,8 @@ depot:
 	// flags: use_entrance_stockpile
 	flags: auto_assign_coalition
 
-	stock_baseline_ratio: 0.400
-	stock_initial_ratio: 0.170
+	stock_baseline_ratio: 0.300
+	stock_initial_ratio: 0.110
 	
 	low_price_threshold: 0.200
 	low_price_multiplier: 0.290
@@ -433,5 +436,41 @@ minimap.marker:
 		texture: ui_icons_minimap
 		size: [16, 16]
 		frame: [0, 3]
+	}
+
+	flags: spawner
+}
+
+spawn:
+{
+	flags: public
+}
+
+dormitory:
+{
+	flags: no_kit_selection, no_kit_requirements, nerf_money, region_only
+	species: human
+	kit_default: default.checkpoint.00
+	
+	characters_capacity: 8
+	characters_initial_count: 1
+	characters_reserved_count: 0
+	
+	repopulate_max: 8
+	repopulate_num: 1
+	repopulate_num_extra: 1
+	repopulate_interval: 900.000
+	repopulate_interval_extra: 300.000
+	repopulate_character_flags_add: none
+	
+	asset_flags: recycle
+	character_flags_filter:
+	{
+		include: bureaucrat, scientist, educated, military, medical, nobility, artisan, professional, civillian, law, social, commerce, technician, engineer, rich, alchemist, culinary, soldier, insane, nomad, arcane, entertainer, artist, sedentary, politician, terrorist, lower_middle_class, middle_class
+		exclude: slave, unskilled, lowlife, poor, illiterate, lower_class
+	}
+	kit_categories_filter:
+	{
+		exclude: illegal, explosive, contraband, outlaw
 	}
 }
