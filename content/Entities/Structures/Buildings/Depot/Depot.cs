@@ -213,7 +213,7 @@ namespace TC2.Conquest
 
 				GUI.SameLine();
 
-				if (GUI.DrawButton("Toggle Control"u8, size: new(140, 40), error: !is_zeppelin_alive))
+				if (GUI.DrawButton("Toggle Control"u8, size: new(140, 40), enabled: false, error: !is_zeppelin_alive))
 				{
 					var rpc = new Zeppelin.ActionRPC
 					{
@@ -237,7 +237,7 @@ namespace TC2.Conquest
 				GUI.SameLine();
 
 				//if (GUI.Checkbox("Skyhook"u8, size: new(80, 40)))
-				if (GUI.DrawButton("Retract"u8, size: new(80, 40), error: !is_zeppelin_alive))
+				if (GUI.DrawButton("Retract"u8, size: new(80, 40), error: !is_zeppelin_alive, color: GUI.font_color_orange))
 				{
 					var rpc = new Zeppelin.ActionRPC
 					{
@@ -249,7 +249,7 @@ namespace TC2.Conquest
 				GUI.SameLine();
 
 				//if (GUI.Checkbox("Skyhook"u8, size: new(80, 40)))
-				if (GUI.DrawButton("Grab"u8, size: new(58, 40), error: !is_zeppelin_alive))
+				if (GUI.DrawButton("Grab"u8, size: new(58, 40), error: !is_zeppelin_alive, color: GUI.font_color_green_b))
 				{
 					var rpc = new Zeppelin.ActionRPC
 					{
@@ -264,7 +264,7 @@ namespace TC2.Conquest
 				region_id: region_common.GetID(), entity: ref edit_ent_picker,
 				layer_require: Physics.Layer.Holdable | Physics.Layer.Dynamic,
 				layer_exclude: Physics.Layer.World | Physics.Layer.Static | Physics.Layer.Fire | Physics.Layer.Liquid | Physics.Layer.Water | Physics.Layer.Ignore_Hover,
-				enabled: is_zeppelin_alive))
+				enabled: is_zeppelin_alive, color: GUI.col_button_yellow))
 				{
 					var rpc = new Zeppelin.ActionRPC
 					{
@@ -1432,6 +1432,11 @@ namespace TC2.Conquest
 				score_total += (((1.00f - (stats.colonization * stats.urbanization)) - stats.corruption) * availability_modifier) / (commodity.market_price); // * (1.00f + stats.corruption));
 			}
 
+			if (commodity.flags.HasAny(IMaterial.Commodity.Flags.Illegal) || commodity.categories.HasAny(IMap.Goods.Illegal | IMap.Goods.Dangerous | IMap.Goods.Weapons | IMap.Goods.Explosives))
+			{
+				score_total += Maths.Avg(stats.corruption, stats.industrialization) * location_data.crime.GetCount(IMap.Crime.Smuggling | IMap.Crime.Bribery | IMap.Crime.Corruption | IMap.Crime.Theft | IMap.Crime.Tomfoolery | IMap.Crime.Counterfeiting | IMap.Crime.Embezzlement | IMap.Crime.Insubordination | IMap.Crime.Mutiny | IMap.Crime.Treason, 0.30f * stats.unrest);
+			}
+
 			////production_total = Tversky(commodity.buildings_consume, location_data.buildings, 0.40f, 0.22f);
 
 			//var filled_ratio = Maths.Normalize01(item.quantity, item.max);
@@ -1516,7 +1521,6 @@ namespace TC2.Conquest
 				ref var commodity = ref material.commodity.GetRefOrNull();
 				if (commodity.IsNull()) continue;
 
-				var availability_modifier = Maths.Avg(commodity.availability, amount_baseline_mult);
 
 				//if (!random.NextBool(Maths.Avg(availability_modifier, stats.economy))) continue;
 
@@ -1524,27 +1528,51 @@ namespace TC2.Conquest
 				// TODO: also, this currently doesn't make much sense if you think about it
 				if (use_item_resupply_chance && !random.NextBool(0.25f + Constants.Economy.market_drift_chance_offset + (Maths.Max(stats.exploitability * 0.55f, stats.economy * 0.70f)))) continue;
 
-				var target_fill = availability_modifier; 
-				var score_total = CalculateCommodityScore(commodity: ref commodity, location_data: ref location_data, stats: in stats, availability_modifier: availability_modifier);
+				//var target_fill = availability_modifier; 
+
+				var availability = commodity.availability.ElseIfZero(0.40f);
+				//var score_total = Maths.Lerp(availability, CalculateCommodityScore(commodity: ref commodity, location_data: ref location_data, stats: in stats, availability_modifier: amount_baseline_mult), amount_baseline_mult);
+				var score_total = CalculateCommodityScore(commodity: ref commodity, location_data: ref location_data, stats: in stats, availability_modifier: amount_baseline_mult);
+				//score_total += availability;
+				//score_total.LerpRef()
+				score_total = Maths.Lerp01(score_total, score_total + availability, amount_baseline_mult);
+				score_total += Constants.Economy.market_baseline_offset;
+
+				//score_total += commodity.market_supply_min;
 
 				//var filled_ratio = Maths.Normalize01(item.quantity, item.max);
 
-				var score_total_scaled = ((score_total + Constants.Economy.market_baseline_offset) * Maths.Max(material.quantity_max, item.max)).Snap(1);
+				//var score_total_scaled = ((score_total) * Maths.Max(material.quantity_max, item.max)).Snap(1);
 				//var quantity_decay = 0.00f;
-				var refill_rate_mult_base = commodity.market_refill_rate_mult.ElseIfZero(0.10f);
 
 				//if (score_total_scaled < 0.00f) // location's own production can't keep up, so it's always undersupplied and there's overall high demand
 				//{
 				//	quantity_decay = score_total_scaled.Abs();
 				//}
 
-				var target_quantity = score_total_scaled;
-				var quantity_randomized = (random.NextFloat(0.40f * Constants.Economy.market_variance_mult) * ((item.max) / (1.00f + (commodity.market_price * 0.01f))));
+				var quantity_randomized = (random.NextFloat(0.40f * Constants.Economy.market_variance_mult) * ((Maths.Avg(item.max, material.quantity_max)) / (1.00f + (commodity.market_price * 0.01f))));
 				var old_quantity = item.quantity;
+				
+				//var score_total_scaled = ((score_total) * item.max); //.Snap(1);
+				//var score_total_scaled = ((score_total) * Maths.Avg(item.max, material.quantity_max)); //.Snap(1);
+				var score_total_scaled = score_total * item.max; //.Snap(1);
+				
+				var target_quantity = score_total_scaled;
+				target_quantity.ClampRef(-item.max * 0.25f, item.max * 1.10f);
 
 				// this can actually overshoot, but let's leave it like this - it's funny
 				//var new_quantity = Maths.MoveTowards(old_quantity, target_quantity, (((random.NextFloat01(material.quantity_max * Maths.Avg(refill_rate_mult_base, stats.industrialization)) + quantity_decay) * stats.economy)).Snap(1) + quantity_extra).Snap(1).WithUnsignedZero();
-				var new_quantity = Maths.MoveTowards(old_quantity, target_quantity, (((random.NextFloat01(material.quantity_max * Maths.Avg(refill_rate_mult_base, stats.industrialization))) * stats.economy)).Snap(1) + quantity_randomized).Snap(1).WithUnsignedZero();
+
+				// old quantity with random drift
+				var new_quantity = old_quantity + quantity_randomized.Snap(1);
+
+				var refill_rate_mult_base = commodity.market_refill_rate_mult.ElseIfZero(0.10f);
+
+				// tries to stabilize it towards baseline
+				new_quantity = Maths.MoveTowards(new_quantity, target_quantity, (random.NextFloat01(material.quantity_max * Maths.Avg(refill_rate_mult_base, stats.industrialization)) * stats.economy)).Snap(1);
+				new_quantity = new_quantity.WithUnsignedZero();
+				//var new_quantity = (Maths.MoveTowards(old_quantity, target_quantity, (((random.NextFloat01(material.quantity_max * Maths.Avg(refill_rate_mult_base, stats.industrialization))) * stats.economy)).Snap(1)) + quantity_randomized.Snap(1)).WithUnsignedZero();
+				//new_quantity = target_quantity;
 
 				if (new_quantity != old_quantity)
 				{
