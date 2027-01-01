@@ -1,5 +1,5 @@
 ﻿{
-	$version: "0.1.77.0"
+	$version: "0.1.78.1"
 	name: "Kobolder"
 	
 	h_company: kobolder
@@ -35,6 +35,11 @@
 		}
 		{
 			type: resource
+			h_material: scrap.ferrous
+			quantity: 2000.000
+		}
+		{
+			type: resource
 			h_material: scrap.cloth
 			quantity: 2000.000
 		}
@@ -57,11 +62,6 @@
 			type: resource
 			h_material: water
 			quantity: 1000.000
-		}
-		{
-			type: resource
-			h_material: twuk
-			quantity: 500.000
 		}
 		{
 			type: resource
@@ -111,6 +111,11 @@
 		{
 			type: resource
 			h_material: oil
+			quantity: 500.000
+		}
+		{
+			type: resource
+			h_material: naphtha
 			quantity: 500.000
 		}
 		{
@@ -177,6 +182,11 @@
 			type: resource
 			h_material: steel.rod
 			quantity: 500.000
+		}
+		{
+			type: resource
+			h_material: smirglum.plate
+			quantity: 100.000
 		}
 		{
 			type: resource

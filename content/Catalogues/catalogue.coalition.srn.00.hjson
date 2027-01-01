@@ -1,5 +1,5 @@
 ﻿{
-	$version: "0.1.76.0"
+	$version: "0.1.78.1"
 	name: "S.R.N."
 	
 	h_company: srn
@@ -40,6 +40,11 @@
 		}
 		{
 			type: resource
+			h_material: limelight
+			quantity: 250.000
+		}
+		{
+			type: resource
 			h_material: putty
 			quantity: 1000.000
 		}
@@ -50,18 +55,43 @@
 		}
 		{
 			type: resource
-			h_material: limelight
-			quantity: 250.000
+			h_material: engram
+			quantity: 50.000
+		}
+		{
+			type: resource
+			h_material: pellet.failure
+			quantity: 100.000
+		}
+		{
+			type: resource
+			h_material: pellet.electricity
+			quantity: 50.000
+		}
+		{
+			type: resource
+			h_material: pellet.cognition
+			quantity: 50.000
+		}
+		{
+			type: resource
+			h_material: pellet.motion
+			quantity: 50.000
+		}
+		{
+			type: resource
+			h_material: pellet.life
+			quantity: 40.000
+		}
+		{
+			type: resource
+			h_material: pellet.anger
+			quantity: 40.000
 		}
 		{
 			type: resource
 			h_material: machine_parts
 			quantity: 1000.000
-		}
-		{
-			type: resource
-			h_material: twuk
-			quantity: 500.000
 		}
 		{
 			type: resource
@@ -77,11 +107,6 @@
 			type: resource
 			h_material: alcohol
 			quantity: 2000.000
-		}
-		{
-			type: resource
-			h_material: mushroom.brown
-			quantity: 1000.000
 		}
 		{
 			type: resource
@@ -106,6 +131,16 @@
 		{
 			type: resource
 			h_material: oil
+			quantity: 500.000
+		}
+		{
+			type: resource
+			h_material: toluene
+			quantity: 500.000
+		}
+		{
+			type: resource
+			h_material: naphtha
 			quantity: 500.000
 		}
 		{
@@ -162,6 +197,16 @@
 			type: resource
 			h_material: steel.rod
 			quantity: 500.000
+		}
+		{
+			type: resource
+			h_material: smirglum.plate
+			quantity: 250.000
+		}
+		{
+			type: resource
+			h_material: gold.ingot
+			quantity: 100.000
 		}
 		{
 			type: resource
@@ -237,6 +282,11 @@
 			type: resource
 			h_material: ammo.mg.lv
 			quantity: 2000.000
+		}
+		{
+			type: resource
+			h_material: ammo.mg.emt
+			quantity: 100.000
 		}
 		{
 			type: resource

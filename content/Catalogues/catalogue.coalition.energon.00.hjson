@@ -140,6 +140,16 @@
 		}
 		{
 			type: resource
+			h_material: toluene
+			quantity: 500.000
+		}
+		{
+			type: resource
+			h_material: hydrazine
+			quantity: 250.000
+		}
+		{
+			type: resource
 			h_material: glue
 			quantity: 1000.000
 		}
